@@ -144,6 +144,7 @@ h1,h2,h3{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0;line-h
     <li><b>정령 스킬</b> 키보드 A는 Q, 키보드 B는 /, 패드는 A 버튼.</li>
     <li><b>펫 합체</b>는 펫에게 파츠 조끼를 만들어 입혀야 쓸 수 있어요. 키보드 A는 E, 키보드 B는 ., 패드는 B 버튼. <b>독수리 조끼</b>를 입으면 독수리와 함께 하늘을 날며 위에서 공격합니다.</li>
     <li><b>정령 콤보</b>: 스킬을 쓰면 그 자리에 4초간 내 정령의 기운(색 동그라미)이 남아요. 다른 정령사가 그 안에서 스킬을 쓰면 콤보가 터집니다. AI 동료도 콤보를 노려요.</li>
+    <li><b>챕터 규칙</b>: 1장 밤과 횃불, 2장 보급 낙하(둘이 함께 열기), 3장 독 안개(바람이 흩고 물이 정화).</li>
     <li><b>펫 피로도</b>는 싸우고 합체할수록 오릅니다. 70이 넘으면 느려지고, 100이면 잠들어 버려요. 쉬게 하거나 간식을 만들어 주세요.</li>
     <li>좀비가 떨어뜨린 <b>재료</b>를 주워서 웨이브 사이에 무기·시설·펫을 만듭니다. 펫은 챕터가 바뀌어도 남아요.</li>
     <li>가운데 <b>정령석</b>이 부서지면 챕터 실패. 쓰러진 동료 곁에 서 있으면 빨리 일어납니다.</li>
@@ -218,6 +219,13 @@ CTRL_NAME.me='이 기기';CTRL_NAME.net='온라인';
 const KEY_S={ai:'자동',k1:'Q',k2:'/',pad0:'A',pad1:'A',pad2:'A',pad3:'A',touch:'버튼',me:'Q',net:''};
 const KEY_B={ai:'자동',k1:'E',k2:'.',pad0:'B',pad1:'B',pad2:'B',pad3:'B',touch:'버튼',me:'E',net:''};
 const ET=Object.keys(EN);
+const RULES=[
+ {name:'밤과 횃불',desc:'2·4웨이브는 밤이에요. 빛 근처만 보이니 횃불 4개를 켜세요. 둘이 함께 서면 3배 빨리 켜지고, 불의 정령사는 닿기만 해도 켜요. 켜진 횃불은 근처 좀비를 태워요.'},
+ {name:'보급 낙하',desc:'웨이브 중 보급 상자가 떨어져요. 두 명이 함께 붙어야 열리고 재료와 강화 효과를 줘요. 15초 안에 못 열면 좀비가 가져가요.'},
+ {name:'독 안개',desc:'독 안개가 떠다니며 정령사·펫·정령석을 깎아요. 바람의 공격과 회오리가 안개를 흩고, 물의 치유의 비가 정화해요. 안개 속 좀비는 빨라져요.'},
+];
+const TORCH_POS=[[.18,.22],[.82,.22],[.18,.78],[.82,.78]];
+const BUFF_NAME={atk:'공격 속도 증가',def:'받는 피해 절반',heal:'전원 회복'};
 const BOSS_TIP=['발판 두 개가 나타나면 두 명이 동시에 밟아 족쇄를 거세요. 그동안 갑옷이 벗겨져요.','철갑은 보스 바로 옆에서 정령 콤보를 터뜨려야 깨져요.','양 끝의 독 심장 두 개를 4초 안에 함께 부숴야 여왕의 방어막이 풀려요. 팀을 나누세요.'];
 const heavy=e=>e.t==='boss'||!!e.d.static;
 const ELS=['wind','fire','water','earth'];
@@ -258,7 +266,7 @@ const TURRETS=[...Array(6)].map((_,i)=>{const a=i/6*TAU;return{x:W/2+Math.cos(a)
 /* ---------- game setup ---------- */
 function mkHero(i){const c=CLS[i],a=i/4*TAU+TAU/8;return{i,c,x:W/2+Math.cos(a)*110,y:H/2+Math.sin(a)*110,hp:c.hp,maxHp:c.hp,r:14,lv:1,cd:0,sk:0,skT:0,bondT:0,bondCd:0,down:false,downT:0,face:a,flash:0,trail:0,bob:0}}
 function newChapter(ch){
- G={ch,wave:1,phase:'prep',inv:{scrap:12,cloth:8,powder:4,crystal:3},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],spawnT:0,gap:1,t:0,kills:0,shake:0,banner:null,hudT:0,clearT:0,ev:[],eid:0,pv:1,netIn:[],petList:save.pets,eggs:save.eggs,cid:Date.now()%1e9,end:null,fields:[],combos:0,plates:[],plateT:0,plateP:0,assign:{},bossHint:''};
+ G={ch,wave:1,phase:'prep',inv:{scrap:12,cloth:8,powder:4,crystal:3},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],spawnT:0,gap:1,t:0,kills:0,shake:0,banner:null,hudT:0,clearT:0,ev:[],eid:0,pv:1,netIn:[],petList:save.pets,eggs:save.eggs,cid:Date.now()%1e9,end:null,fields:[],combos:0,plates:[],plateT:0,plateP:0,assign:{},bossHint:'',night:false,torches:[],crates:[],crateT:8,fogs:[],fogT:0,buffAtk:0,buffDef:0};
  if(NET.mode==='host'){G.slotCtrl=[0,1,2,3].map(i=>i===0?'me':NET.players.some(p=>p.idx===i)?'net':'ai');G.names=[0,1,2,3].map(i=>(NET.players.find(p=>p.idx===i)||{}).name||'')}
  else{G.slotCtrl=[...save.slots];G.names=['','','','']}
  syncPets();bg=makeBg(ch);show('game');buildHeroCards();openPrep('정비 시간: 재료로 시설과 펫을 준비하세요.');
@@ -274,7 +282,11 @@ function startWave(){
  for(let i=0;i<n;i++){let r=Math.random()*tot;for(const[t,wt]of mix){if((r-=wt)<0){q.push(t);break}}}
  if(w===5)q.splice(Math.floor(q.length/3),0,'boss');
  G.spawnQ=q;G.spawnT=1.2;G.gap=Math.max(.28,1-w*.08-G.ch*.12);G.phase='wave';closeModal();
- banner(w===5?'보스 웨이브!':'웨이브 '+w,2.2);
+ G.night=G.ch===0&&(w===2||w===4);
+ G.torches=G.ch===0?TORCH_POS.map(([x,y])=>({x:x*W,y:y*H,r:14,on:false,prog:0,hp:160,maxHp:160})):[];
+ G.crates=[];G.crateT=8;G.fogs=[];G.fogT=0;
+ if(G.ch===2)for(let i=0;i<2+Math.floor(w/2);i++)spawnFog();
+ banner(G.night?'밤이 왔다! 횃불을 켜라':w===5?'보스 웨이브!':'웨이브 '+w,2.2);
  if(document.activeElement)document.activeElement.blur();
 }
 function spawnEnemy(t,x,y){
@@ -333,6 +345,7 @@ function hurt(t,a){
   if(t.down)return;
   const pt=petObj(t.i);
   if(t.bondT>0&&pt&&pt.p.t==='turtle')a*=.3;
+  if(G.buffDef>0)a*=.5;
   t.hp-=a;t.flash=.1;
   if(t.hp<=0){t.hp=0;t.down=true;t.downT=10;t.bondT=0;text(t.x,t.y-24,'쓰러짐!','#ff8a8a')}
   return;
@@ -364,6 +377,7 @@ const flying=h=>{if(h.bondT<=0)return false;const p=petObj(h.i);return!!(p&&p.p.
 function update(dt){
  G.t+=dt;
  if(G.spawnQ.length){G.spawnT-=dt;if(G.spawnT<=0){spawnEnemy(G.spawnQ.shift());G.spawnT=G.gap}}
+ upRules(dt);
  assignTargets();
  for(const h of G.heroes)upHero(h,dt);
  for(const p of G.pets)upPet(p,dt);
@@ -401,7 +415,9 @@ function upHero(h,dt){
  h.cd-=dt;
  const R=h.c.range+(flying(h)?60:0);
  const t=nearestEnemy(h.x,h.y,R);
- if(t){h.face=Math.atan2(t.y-h.y,t.x-h.x);if(h.cd<=0){fire(h,t);h.cd=h.c.rate*(h.skT>0?1/3:1)}}
+ const rate=h.c.rate*(h.skT>0?1/3:1)*(G.buffAtk>0?.65:1);
+ if(t){h.face=Math.atan2(t.y-h.y,t.x-h.x);if(h.cd<=0){fire(h,t);h.cd=rate}}
+ else if((h.c.id==='wind'||h.c.id==='water')&&G.fogs.length){const f=G.fogs.find(q=>Math.hypot(q.x-h.x,q.y-h.y)<R+q.r);if(f){h.face=Math.atan2(f.y-h.y,f.x-h.x);if(h.cd<=0){fire(h,f);h.cd=rate}}}
  else if(m>.1)h.face=Math.atan2(my,mx);
 }
 function tryBond(h){
@@ -424,7 +440,7 @@ function doSkill(h){
  const m=wm(h),id=h.c.id;h.sk=h.c.skillCd;
  if(id==='wind'){const z={kind:'tornado',x:h.x,y:h.y,r:55,life:4,max:4,dps:30*m,vx:Math.cos(h.face)*120,vy:Math.sin(h.face)*120,pull:1};G.zones.push(z);text(h.x,h.y-30,'회오리!','#c8fff0');castField(h,h.x,h.y,110,4,z)}
  else if(id==='fire'){boom(h.x,h.y,150,70*m,'h');for(const e of G.enemies)if(!e.dead&&dist(e,h)<170){e.burn=3;e.burnD=8*m}text(h.x,h.y-30,'화염 폭발!','#ffcf6b');castField(h,h.x,h.y,150,4)}
- else if(id==='water'){for(const o of G.heroes){if(o.down){o.down=false;o.hp=o.maxHp*.5}else o.hp=Math.min(o.maxHp,o.hp+60)}G.base.hp=Math.min(G.base.maxHp,G.base.hp+80);for(const e of G.enemies)if(dist(e,h)<260)e.slow=3;ring(h.x,h.y,260,'#8fd0ff');text(h.x,h.y-30,'치유의 비!','#bfe6ff');castField(h,h.x,h.y,200,4)}
+ else if(id==='water'){for(const o of G.heroes){if(o.down){o.down=false;o.hp=o.maxHp*.5}else o.hp=Math.min(o.maxHp,o.hp+60)}G.base.hp=Math.min(G.base.maxHp,G.base.hp+80);for(const e of G.enemies)if(dist(e,h)<260)e.slow=3;ring(h.x,h.y,260,'#8fd0ff');text(h.x,h.y-30,'치유의 비!','#bfe6ff');purify(h.x,h.y,260,75);castField(h,h.x,h.y,200,4)}
  else{const gx=clamp(h.x+Math.cos(h.face)*30,20,W-20),gy=clamp(h.y+Math.sin(h.face)*30,20,H-20);addStruct('golem',gx,gy,{life:12,dmg:9*m,taunt:1});text(h.x,h.y-30,'바위 정령!','#f0d29a');castField(h,gx,gy,130,5)}
 }
 /* spirit combos: a skill cast inside another element's fresh skill circle fuses the two */
@@ -441,7 +457,7 @@ function triggerCombo(a,b){
  if(C.id==='firestorm'){if(wz&&wz.life>0)Object.assign(wz,{kind:'firestorm',r:90,life:5,max:5,dps:60*m,burn:10*m,pull:1});else G.zones.push({kind:'firestorm',x,y,r:90,life:5,max:5,dps:60*m,burn:10*m,pull:1,vx:rnd(-110,110),vy:rnd(-110,110)})}
  else if(C.id==='steam')G.zones.push({kind:'steam',x,y,r:165,life:6,max:6,dps:12*m,vx:0,vy:0,blind:1,slowK:.7});
  else if(C.id==='mud')G.zones.push({kind:'mud',x,y,r:175,life:7,max:7,dps:9*m,vx:0,vy:0,slowK:.15});
- else if(C.id==='ice'){for(const e of G.enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<230+e.r){e.freeze=e.t==='boss'?1.2:3.2;hitEnemy(e,40*m)}ring(x,y,230,'#dff4ff');ring(x,y,150,'#ffffff');burst(x,y,'#dff4ff',30);if(wz)wz.life=0}
+ else if(C.id==='ice'){for(const e of G.enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<230+e.r){e.freeze=e.t==='boss'?1.2:3.2;hitEnemy(e,40*m)}ring(x,y,230,'#dff4ff');ring(x,y,150,'#ffffff');purify(x,y,230,60);burst(x,y,'#dff4ff',30);if(wz)wz.life=0}
  else if(C.id==='lava'){boom(x,y,135,100*m,'h');G.zones.push({kind:'lava',x,y,r:110,life:5,max:5,dps:40*m,vx:0,vy:0,burn:6*m})}
  else if(C.id==='sand'){G.zones.push({kind:'sand',x,y,r:215,life:6,max:6,dps:14*m,vx:wz?wz.vx*.4:0,vy:wz?wz.vy*.4:0,blind:1});if(wz)wz.life=0}
  const bs=G.enemies.find(q=>q.t==='boss'&&!q.dead);
@@ -456,7 +472,7 @@ function ai(h){
  const b=G.base;let goal=null;
  const t=nearestEnemy(b.x,b.y,340)||nearestEnemy(h.x,h.y,230);
  let cf=null;const as=G.assign&&G.assign[h.i];
- if(as)goal={x:as.x,y:as.y,d:as.plate?8:Math.max(30,h.c.range*.6)};
+ if(as)goal={x:as.x,y:as.y,d:as.plate||as.torch?8:as.crate?20:as.fog?Math.max(60,h.c.range*.6):Math.max(30,h.c.range*.6)};
  else if(h.sk<=0){cf=G.fields.filter(q=>q.el!==h.c.id&&q.life>.7&&dist(q,h)<340).sort((p,q)=>dist(p,h)-dist(q,h))[0]||null;if(cf)goal={x:cf.x,y:cf.y,d:cf.r*.4}}
  if(!goal&&h.c.id==='water'){const hurt=G.heroes.filter(o=>o!==h&&(o.down||o.hp<o.maxHp*.6)).sort((p,q)=>p.hp-q.hp)[0];if(hurt)goal={x:hurt.x,y:hurt.y,d:45}}
  if(!goal&&t){const d=Math.max(30,(h.c.range+(flying(h)?60:0))*.7),a=Math.atan2(h.y-t.y,h.x-t.x);goal={x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d,d:12}}
@@ -471,6 +487,7 @@ function ai(h){
  else if(id==='water')skill=G.heroes.some(o=>o.down||o.hp<o.maxHp*.4)||b.hp<b.maxHp*.5;
  else skill=cnt(h.x,h.y,260)>=6;
  if(cf)skill=dist(cf,h)<cf.r*.7;
+ if(as&&as.fog&&h.sk<=0&&dist(as,h)<as.fog.r+60)skill=true;
  const bz=G.enemies.find(q=>q.t==='boss');
  if(!cf&&bz&&G.ch===1&&bz.weak<=0&&h.sk<=0&&dist(bz,h)<230&&!G.fields.some(f=>dist(f,bz)<200))skill=true;
  const p=petObj(h.i);let bond=false;
@@ -522,10 +539,11 @@ function upEnemy(e,dt){
  if(e.freeze>0){e.freeze-=dt;return}
  const B=G.base;let tg=B,td=dist(e,B)-B.r;
  for(const h of G.heroes){if(h.down)continue;if(flying(h)&&!d.ranged)continue;const p=petObj(h.i),taunt=h.bondT>0&&p&&p.p.t==='turtle';const q=dist(e,h)-h.r;if((q<140||(taunt&&q<200))&&(q<td||taunt)){tg=h;td=q;if(taunt)break}}
+ for(const t of G.torches)if(t.on){const q=dist(e,t)-t.r;if(q<26&&q<td){tg=t;td=q}}
  for(const s of G.structs){const q=dist(e,s)-s.r;if(q<(s.taunt?130:30)&&(q<td||s.taunt)){tg=s;td=q}}
  if(e.t==='boss'){bossAI(e,dt);if(e.stun>0)return}
  const reach=d.ranged||e.r+6;
- if(td>reach){const a=Math.atan2(tg.y-e.y,tg.x-e.x),sp=e.spd*(e.slowKT>0?e.slowK:e.slow>0?.5:1)*(e.charge>0?3.2:1);e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;e.face=a}
+ if(td>reach){const a=Math.atan2(tg.y-e.y,tg.x-e.x),sp=e.spd*(e.slowKT>0?e.slowK:e.slow>0?.5:1)*(e.charge>0?3.2:1)*((e.fogB=(e.fogB||0)-dt)>0?1.35:1);e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;e.face=a}
  else if(e.blind>0){e.face+=dt*3}
  else{e.face=Math.atan2(tg.y-e.y,tg.x-e.x);e.cd-=dt;if(e.cd<=0){e.cd=d.ranged?1.6:1;
   if(d.boom){boom(e.x,e.y,d.boom,d.dmg*e.dmgM,'e');e.dead=true;return}
@@ -546,6 +564,44 @@ function bossAI(e,dt){
  if(G.ch>=1&&e.st2<=0){e.st2=5;for(let k=0;k<12;k++)shot(e.x,e.y,k/12*TAU+G.t,220,14*e.dmgM,{team:'e',col:'#c6ff6a',life:2,r:6})}
  if(G.ch>=2&&e.st3<=0){e.st3=9;e.charge=1.2;text(e.x,e.y-50,'돌진!','#ff8a8a')}
 }
+/* chapter rules */
+function spawnFog(){const s=Math.floor(Math.random()*4),x=s===0?40:s===1?W-40:rnd(80,W-80),y=s<2?rnd(80,H-80):s===2?40:H-40,a=Math.atan2(H/2-y,W/2-x)+rnd(-.5,.5),sp=rnd(10,18);G.fogs.push({x,y,r:rnd(80,110),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
+function upRules(dt){
+ G.buffAtk=Math.max(0,G.buffAtk-dt);G.buffDef=Math.max(0,G.buffDef-dt);
+ for(const t of G.torches){
+  if(t.on){if(t.hp<=0){t.on=false;t.prog=0;text(t.x,t.y-30,'횃불이 꺼졌다!','#ffb347');continue}for(const e of G.enemies)if(!e.dead&&!heavy(e)&&Math.hypot(e.x-t.x,e.y-t.y)<95)hitEnemy(e,9*dt);continue}
+  if(!G.night)continue;
+  const near=G.heroes.filter(h=>!h.down&&Math.hypot(h.x-t.x,h.y-t.y)<46);
+  if(near.some(h=>h.c.id==='fire'))t.prog=1;else if(near.length)t.prog+=dt*(near.length>=2?3:1)/2.4;else t.prog=Math.max(0,t.prog-dt*.2);
+  if(t.prog>=1){t.on=true;t.hp=t.maxHp;ring(t.x,t.y,60,'#ffcf6b');text(t.x,t.y-30,'횃불 점화!','#ffcf6b')}
+ }
+ if(G.ch===1&&G.phase==='wave'){
+  G.crateT-=dt;if(G.crateT<=0&&G.crates.length<2){G.crateT=rnd(14,20);let x,y;do{x=rnd(110,W-110);y=rnd(100,H-100)}while(Math.hypot(x-W/2,y-H/2)<230);G.crates.push({x,y,t:15,prog:0,drop:1.4});banner('보급 상자 낙하!',1.4)}
+  for(const c of G.crates){
+   if(c.drop>0){c.drop-=dt;if(c.drop<=0){G.shake=Math.max(G.shake,4);spark(c.x,c.y,'#e8d3a6',12)}continue}
+   c.t-=dt;const n=G.heroes.filter(h=>!h.down&&Math.hypot(h.x-c.x,h.y-c.y)<52).length;
+   if(n>=2)c.prog+=dt/1.8;else c.prog=Math.max(0,c.prog-dt*.3);
+   if(c.prog>=1){c.done=1;const rw={scrap:6,cloth:3,powder:3,crystal:2};for(const k in rw)G.inv[k]+=rw[k];const b=pick(['atk','def','heal']);if(b==='atk')G.buffAtk=12;else if(b==='def')G.buffDef=12;else{for(const h of G.heroes){if(h.down){h.down=false;h.hp=h.maxHp*.5}else h.hp=h.maxHp}G.base.hp=Math.min(G.base.maxHp,G.base.hp+150)}
+    burst(c.x,c.y,'#ffe27a',24);text(c.x,c.y-34,'보급 획득! '+BUFF_NAME[b],'#ffe27a');text(c.x,c.y-54,'+'+costStr(rw),'#e8d3a6')}
+   else if(c.t<=0){c.done=1;text(c.x,c.y-30,'좀비가 보급을 가로챘다','#ff8a8a');burst(c.x,c.y,'#7a9a5a',12)}
+  }
+  G.crates=G.crates.filter(c=>!c.done);
+ }
+ if(G.fogs.length||G.ch===2){
+  if(G.ch===2&&G.phase==='wave'){G.fogT+=dt;if(G.fogT>13&&G.fogs.length<7){G.fogT=0;spawnFog()}}
+  for(const f of G.fogs){
+   f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.995;f.vy*=.995;if(Math.hypot(f.vx,f.vy)<6){const a=Math.atan2(H/2-f.y,W/2-f.x);f.vx+=Math.cos(a)*4*dt;f.vy+=Math.sin(a)*4*dt}
+   f.r=Math.min(130,f.r+2*dt);f.x=clamp(f.x,-60,W+60);f.y=clamp(f.y,-60,H+60);
+   for(const h of G.heroes)if(!h.down&&!flying(h)&&Math.hypot(h.x-f.x,h.y-f.y)<f.r){hurt(h,5*dt);const p=petObj(h.i);if(p)p.p.fat=Math.min(100,p.p.fat+2*dt)}
+   if(Math.hypot(G.base.x-f.x,G.base.y-f.y)<f.r+G.base.r)G.base.hp-=7*dt;
+   for(const e of G.enemies)if(!e.dead&&Math.hypot(e.x-f.x,e.y-f.y)<f.r)e.fogB=.2;
+   for(const z of G.zones)if((z.kind==='tornado'||z.kind==='firestorm'||z.kind==='sand')&&Math.hypot(z.x-f.x,z.y-f.y)<f.r+z.r){f.r-=28*dt;const a=Math.atan2(f.y-z.y,f.x-z.x);f.vx+=Math.cos(a)*60*dt;f.vy+=Math.sin(a)*60*dt}
+  }
+  for(const f of G.fogs)if(!(f.r>=28)){f.gone=1;text(f.x,f.y,'안개 정화!','#bfffd6');spark(f.x,f.y,'#bfffd6',10)}
+  G.fogs=G.fogs.filter(f=>!f.gone);
+ }
+}
+function purify(x,y,R,amt){for(const f of G.fogs)if(Math.hypot(f.x-x,f.y-y)<R+f.r)f.r=Math.max(0,f.r-amt)}
 /* co-op boss weak points */
 function mechPlates(e,dt){
  e.plT=(e.plT===undefined?5:e.plT)-dt;
@@ -568,9 +624,12 @@ function assignTargets(){
  G.assign={};const tg=[];
  for(const p of G.plates)tg.push({x:p.x,y:p.y,plate:p});
  for(const q of G.enemies)if(q.t==='heart'&&!q.dead)tg.push({x:q.x,y:q.y,heart:q});
+ if(G.night)for(const t of G.torches)if(!t.on)tg.push({x:t.x,y:t.y,torch:t});
+ for(const c of G.crates)if(c.drop<=0){const hum=G.heroes.filter(h=>!h.down&&G.slotCtrl[h.i]!=='ai'&&Math.hypot(h.x-c.x,h.y-c.y)<90).length;for(let k=hum;k<2;k++)tg.push({x:c.x,y:c.y,crate:c})}
+ for(const f of G.fogs)if(Math.hypot(f.x-W/2,f.y-H/2)<f.r+260)tg.push({x:f.x,y:f.y,fog:f});
  for(const t of tg){
   if(t.plate&&G.heroes.some(h=>!h.down&&G.slotCtrl[h.i]!=='ai'&&dist(h,t)<t.plate.r))continue;
-  let best=null,bd=1e9;for(const h of G.heroes){if(h.down||G.slotCtrl[h.i]!=='ai'||G.assign[h.i])continue;const q=dist(h,t);if(q<bd){bd=q;best=h}}
+  let best=null,bd=1e9;for(const h of G.heroes){if(h.down||G.slotCtrl[h.i]!=='ai'||G.assign[h.i])continue;if(t.fog&&h.c.id!=='wind'&&h.c.id!=='water')continue;if(t.torch&&Object.values(G.assign).filter(a=>a.torch).length>=2)continue;const q=dist(h,t)-(t.torch&&h.c.id==='fire'?200:0);if(q<bd){bd=q;best=h}}
   if(best)G.assign[best.i]=t;
  }
 }
@@ -580,6 +639,7 @@ function upBullets(dt){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   if(b.x<-40||b.x>W+40||b.y<-40||b.y>H+40)b.life=0;
   if(b.life<=0)continue;
+  if(b.team==='h'&&!b.fogHit&&(b.push||b.slow)&&G.fogs.length){for(const f of G.fogs)if(Math.hypot(b.x-f.x,b.y-f.y)<f.r*.8){b.fogHit=1;if(b.push){f.r-=1.4;f.vx+=b.vx*.012;f.vy+=b.vy*.012}else f.r-=.9;spark(b.x,b.y,'#bfffd6',2);break}}
   if(b.team==='h'){
    for(const e of G.enemies){if(e.dead||(b.hit&&b.hit.has(e)))continue;if(Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){
     const sp=Math.hypot(b.vx,b.vy)||1;
@@ -611,7 +671,7 @@ function waveClear(){
  for(const p of save.pets)p.fat=Math.max(0,p.fat-20);
  for(const p of G.pets)if(p.p.fat<=50)p.ex=false;
  persist();
- G.zones=[];G.bullets=[];G.fields=[];G.plates=[];
+ G.zones=[];G.bullets=[];G.fields=[];G.plates=[];G.crates=[];G.fogs=[];G.night=false;G.buffAtk=G.buffDef=0;
  if(w>=5){win();return}
  G.phase='clear';G.clearT=1.4;banner('웨이브 '+w+' 클리어!',1.6);
  G.reward='웨이브 '+w+' 클리어! 보상 '+costStr(rw)+' · 펫 피로도 -20';
@@ -654,6 +714,7 @@ function renderPrep(note){
  <h3>펫</h3>
  <div class="row"><div class="t"><b>펫 알 부화</b><span>${G.eggs===0?'첫 알은 꼭 독수리!':'독수리·멍멍이·거북이·불여우·토끼 중 하나'} · 펫은 다음 챕터에도 남아요</span></div><div>${costBtn('egg',0,'부화',EGG,true)}</div></div>
  <div class="rows" style="margin-top:8px">${pets||'<p class="sub">아직 펫이 없어요.</p>'}</div>
+ <p class="msg" style="color:#9fe7ff">이번 챕터 규칙 · ${RULES[G.ch].name}${G.ch===0&&(G.wave===2||G.wave===4)?' (다음 웨이브는 밤!)':''}: ${RULES[G.ch].desc}</p>
  <p class="sub">콤보 팁: 동료가 스킬을 쓴 색 동그라미 안에서 내 스킬을 쓰면 정령 콤보가 터져요. 발견 ${save.combos.length}/${COMBO_LIST.length}</p>
  <h3>정령력 강화</h3><div class="rows">${heroRows}</div>
  <h3>캠프 시설</h3><div class="rows">${base}</div>
@@ -778,6 +839,36 @@ function drawEnemy(e){
  if(e.slow>0){cx.strokeStyle='rgba(143,208,255,.7)';cx.lineWidth=2;circ(e.x,e.y,r+3);cx.stroke()}
  if(e.t==='heart')hpBar(e.x,e.y-r-10,40,e.hp/e.maxHp,'#d58cff');else if(e.t!=='boss'&&e.hp<e.maxHp)hpBar(e.x,e.y-r-8,r*2,e.hp/e.maxHp,'#ff5a5f');
 }
+function drawRuleGround(){
+ for(const t of G.torches||[]){
+  shadow(t.x,t.y+10,10,4);cx.fillStyle='#5b3a1f';cx.fillRect(t.x-3,t.y-16,6,26);cx.fillStyle='#3a2414';cx.fillRect(t.x-6,t.y-18,12,5);
+  if(t.on){const fl=1+.15*Math.sin(G.t*13+t.x);const g=cx.createRadialGradient(t.x,t.y-24,1,t.x,t.y-24,16*fl);g.addColorStop(0,'#fff6c8');g.addColorStop(.4,'#ffb347');g.addColorStop(1,'rgba(255,90,30,0)');cx.fillStyle=g;circ(t.x,t.y-24,16*fl);cx.fill();if(t.hp<t.maxHp)hpBar(t.x,t.y+14,26,t.hp/t.maxHp,'#ffb347')}
+  else if(G.night){cx.strokeStyle='rgba(255,207,107,.8)';cx.lineWidth=3;circ(t.x,t.y,46);cx.setLineDash([5,6]);cx.stroke();cx.setLineDash([]);if(t.prog>0){cx.strokeStyle='#ffcf6b';cx.lineWidth=5;cx.beginPath();cx.arc(t.x,t.y,46,-Math.PI/2,-Math.PI/2+TAU*t.prog);cx.stroke()}}
+ }
+ for(const c of G.crates||[]){
+  if(c.drop>0){const k=c.drop/1.4;shadow(c.x,c.y+8,22*(1-k*.6),8*(1-k*.6),.4);cx.fillStyle='#8a6a3e';cx.fillRect(c.x-16,c.y-16-k*260,32,28);continue}
+  shadow(c.x,c.y+12,26,8);cx.fillStyle='#8a6a3e';cx.beginPath();cx.roundRect(c.x-20,c.y-18,40,32,4);cx.fill();cx.strokeStyle='#3e2a17';cx.lineWidth=2;cx.stroke();
+  cx.fillStyle='#d64545';cx.fillRect(c.x-20,c.y-6,40,6);cx.fillStyle='#fff';cx.fillRect(c.x-3,c.y-18,6,32);
+  cx.strokeStyle='rgba(255,226,122,.85)';cx.lineWidth=3;cx.setLineDash([6,6]);circ(c.x,c.y,52);cx.stroke();cx.setLineDash([]);
+  if(c.prog>0){cx.strokeStyle='#ffe27a';cx.lineWidth=5;cx.beginPath();cx.arc(c.x,c.y,52,-Math.PI/2,-Math.PI/2+TAU*c.prog);cx.stroke()}
+  cx.font='700 13px Noto Sans KR';cx.textAlign='center';cx.fillStyle='#ffe27a';cx.fillText('둘이 함께! '+Math.ceil(c.t)+'초',c.x,c.y-30);
+ }
+}
+function drawFog(){
+ for(const f of G.fogs||[]){if(f.r<12)continue;for(let i=0;i<6;i++){const a=i/6*TAU+G.t*.3+f.x*.01,rr=f.r*.45;const g=cx.createRadialGradient(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*.7,4,f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*.7,f.r*.65);g.addColorStop(0,'rgba(150,220,90,.28)');g.addColorStop(1,'rgba(110,70,160,0)');cx.fillStyle=g;circ(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*.7,f.r*.65);cx.fill()}
+  cx.fillStyle='rgba(120,190,80,.12)';circ(f.x,f.y,f.r);cx.fill()}
+}
+const darkC=document.createElement('canvas');darkC.width=W;darkC.height=H;const dk=darkC.getContext('2d');
+function drawNight(){
+ dk.globalCompositeOperation='source-over';dk.clearRect(0,0,W,H);dk.fillStyle='rgba(4,6,18,.92)';dk.fillRect(0,0,W,H);dk.globalCompositeOperation='destination-out';
+ const L=(x,y,r)=>{const g=dk.createRadialGradient(x,y,r*.25,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');dk.fillStyle=g;dk.beginPath();dk.arc(x,y,r,0,TAU);dk.fill()};
+ L(G.base.x,G.base.y,175);
+ for(const h of G.heroes)if(!h.down)L(h.x,h.y,h.c.id==='fire'?165:flying(h)?170:125);
+ for(const t of G.torches)if(t.on)L(t.x,t.y,215+6*Math.sin(G.t*9+t.x));
+ for(const s of G.structs)L(s.x,s.y,70);
+ for(const z of G.zones)if(z.kind!=='steam'&&z.kind!=='mud')L(z.x,z.y,z.r*1.4);
+ cx.drawImage(darkC,0,0);
+}
 function drawPlates(){
  const bs=G.enemies.find(q=>q.t==='boss');
  for(const p of G.plates||[]){
@@ -871,6 +962,7 @@ function draw(){
  for(const d of G.drops)drawDrop(d);
  for(const s of G.structs)drawStruct(s);
  drawBase();
+ drawRuleGround();
  drawPlates();
  for(const e of G.enemies)drawEnemy(e);
  for(const p of G.pets)if(p.p.t!=='eagle')drawPet(p);
@@ -881,6 +973,8 @@ function draw(){
  for(const b of G.bullets){if(b.flame){cx.fillStyle=`rgba(255,${120+Math.floor(b.life*250)},60,${clamp(b.life*2.2,0,1)})`;circ(b.x,b.y,b.r*(1.4-b.life));cx.fill()}else{cx.strokeStyle=b.col;cx.lineWidth=b.r;cx.lineCap='round';cx.beginPath();cx.moveTo(b.x-b.vx*.02,b.y-b.vy*.02);cx.lineTo(b.x,b.y);cx.stroke()}}
  for(const p of G.fx){const k=p.life/p.max;if(p.ring){cx.strokeStyle=p.col;cx.globalAlpha=k;cx.lineWidth=4;circ(p.x,p.y,p.r*(1.1-k*.6));cx.stroke()}else{cx.globalAlpha=k;cx.fillStyle=p.col;circ(p.x,p.y,p.r);cx.fill()}}
  cx.globalAlpha=1;
+ drawFog();
+ if(G.night)drawNight();
  if(CH[G.ch].fog){for(let i=0;i<5;i++){const x=(i*317+G.t*18)%(W+300)-150,y=(i*211)%H;const g=cx.createRadialGradient(x,y,10,x,y,220);g.addColorStop(0,'rgba(140,110,190,.16)');g.addColorStop(1,'rgba(140,110,190,0)');cx.fillStyle=g;cx.fillRect(x-220,y-220,440,440)}}
  cx.textAlign='center';cx.font='700 14px Noto Sans KR';
  for(const t of G.texts){cx.globalAlpha=clamp(t.life*1.5,0,1);cx.fillStyle='rgba(0,0,0,.6)';cx.fillText(t.s,t.x+1,t.y+1);cx.fillStyle=t.col;cx.fillText(t.s,t.x,t.y)}
@@ -901,7 +995,7 @@ function fxStep(dt){
 function buildHeroCards(){$('heroes').innerHTML=CLS.map((c,i)=>`<div class="hc" style="--c:${c.color}"><div class="n"><b>P${i+1} ${c.el}</b><span id="hcC${i}"></span></div><div class="hp"><i id="hcH${i}"></i></div><div class="s" id="hcS${i}"></div><div class="s" id="hcP${i}"></div><div class="fat"><i id="hcF${i}"></i></div></div>`).join('')}
 function hud(){
  const b=G.base;$('hChap').textContent=`챕터 ${G.ch+1} · ${CH[G.ch].name}`;
- $('hWave').textContent=`웨이브 ${Math.min(G.wave,5)}/5 · 남은 적 ${G.client?G.rem:G.spawnQ.length+G.enemies.length}${G.combos?' · 콤보 '+G.combos:''}`;
+ $('hWave').textContent=`웨이브 ${Math.min(G.wave,5)}/5 · 남은 적 ${G.client?G.rem:G.spawnQ.length+G.enemies.length}${G.combos?' · 콤보 '+G.combos:''}${G.night?' · 밤':''}${G.buffAtk>0?' · 공격속도↑ '+Math.ceil(G.buffAtk)+'초':''}${G.buffDef>0?' · 방어↑ '+Math.ceil(G.buffDef)+'초':''}`;
  $('hBase').style.width=(100*b.hp/b.maxHp)+'%';
  $('hInv').innerHTML=Object.entries(MAT).map(([k,[n,c]])=>`<span class="chip" style="--c:${c}"><i></i>${n} ${G.inv[k]}</span>`).join('');
  G.heroes.forEach((h,i)=>{const ct=G.slotCtrl[i];
@@ -919,7 +1013,7 @@ function hud(){
 function stars(n){return`<span class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>`}
 function renderLobby(){
  $('slots').innerHTML=CLS.map((c,i)=>{const p=petOf(i);return`<div class="slot" style="--c:${c.color}"><h3>P${i+1} ${c.name}</h3><p>${c.desc}</p><button class="ctl" data-slot="${i}">조작: ${CTRL_NAME[save.slots[i]]}</button><div class="spet">펫: ${p?PETS[p.t].name+' ★'+p.lv+(p.vest?' · '+PETS[p.t].vest:'')+' · 피로 '+Math.round(p.fat):'없음 (정비 시간에 부화)'}</div></div>`}).join('');
- $('chaps').innerHTML=CH.map((c,i)=>{const lock=i>=save.unlocked;return`<button class="chap" style="--g1:${c.g1};--g2:${c.g2}" data-ch="${i}" ${lock?'disabled':''}><span class="cn">챕터 ${i+1}</span><b>${c.name}</b>${lock?'<span>잠김 · 이전 챕터를 깨세요</span>':stars(save.stars[i]||0)}<small>보스: ${c.boss}</small></button>`}).join('');
+ $('chaps').innerHTML=CH.map((c,i)=>{const lock=i>=save.unlocked;return`<button class="chap" style="--g1:${c.g1};--g2:${c.g2}" data-ch="${i}" ${lock?'disabled':''}><span class="cn">챕터 ${i+1}</span><b>${c.name}</b>${lock?'<span>잠김 · 이전 챕터를 깨세요</span>':stars(save.stars[i]||0)}<small>규칙: ${RULES[i].name} · 보스: ${c.boss}</small></button>`}).join('');
  drawLobbyArt();renderOnline();
  $('codex').innerHTML=COMBO_LIST.map(C=>{const got=save.combos.includes(C.id);return`<div class="cb${got?'':' no'}"><div class="els">${C.pair.map(e=>`<span style="--c:${ELC[e]}"><i></i> ${ELN[e]}</span>`).join(' + ')}</div><b>${got?C.name:'???'}</b><p>${got?C.desc:'아직 못 찾았어요. 두 정령의 스킬을 겹쳐보세요.'}</p></div>`}).join('')+`<p class="hint" style="grid-column:1/-1">발견 ${save.combos.length}/${COMBO_LIST.length}</p>`;
  $('chapHint').textContent=isClient()?'호스트가 챕터를 고르면 모두 함께 시작해요.':'챕터를 누르면 바로 시작해요. 챕터마다 웨이브 5개, 마지막은 보스입니다.'+(NET.mode==='host'?' 방에 있는 친구들도 함께 들어와요.':'');
@@ -1052,14 +1146,15 @@ function snap(){
   ss:G.structs.map(s=>[s.kind,r(s.x),r(s.y),f(s.a||0),f(s.face),s.flash>0?1:0,s.life===undefined?-1:f(s.life),r(s.hp),s.maxHp,s.r,s.sock===undefined?-1:s.sock]),
   ds:G.drops.map(d=>[d.k,r(d.x),r(d.y),f(d.life)]),
   zs:G.zones.map(z=>[z.kind,r(z.x),r(z.y),z.r,f(z.life),z.max,r(z.vx),r(z.vy)]),
-  fs:G.fields.map(q=>[ELS.indexOf(q.el),r(q.x),r(q.y),q.r,f(q.life),q.max]),cb:G.combos,bh:G.bossHint||'',pls:G.plates.map(p=>[r(p.x),r(p.y),p.r,p.on?1:0]),pp:[f(G.plateP),f(G.plateT)],
+  fs:G.fields.map(q=>[ELS.indexOf(q.el),r(q.x),r(q.y),q.r,f(q.life),q.max]),cb:G.combos,bh:G.bossHint||'',pls:G.plates.map(p=>[r(p.x),r(p.y),p.r,p.on?1:0]),pp:[f(G.plateP),f(G.plateT)],nt:G.night?1:0,bf:[f(G.buffAtk),f(G.buffDef)],
+  tc:G.torches.map(t=>[r(t.x),r(t.y),t.on?1:0,f(t.prog),r(t.hp)]),cr:G.crates.map(c=>[r(c.x),r(c.y),f(c.t),f(c.prog),f(c.drop)]),fg:G.fogs.map(q=>[r(q.x),r(q.y),r(q.r)]),
   bs:G.bullets.map(b=>[r(b.x),r(b.y),r(b.vx),r(b.vy),b.r,b.col,b.flame?1:0,f(b.life)]),
   ev:G.ev.splice(0)};
 }
 function applySnap(s){
  const ch=clamp(num(s.ch)|0,0,CH.length-1);
  if(!G||!G.client||G.ch!==ch||G.cid!==s.cid){
-  G={client:1,cid:s.cid,ch,wave:1,phase:'',inv:{scrap:0,cloth:0,powder:0,crystal:0},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],t:0,kills:0,shake:0,banner:null,hudT:0,ev:[],pv:0,netIn:[],petList:[],eggs:0,slotCtrl:['ai','ai','ai','ai'],names:['','','',''],rem:0,emap:new Map(),fields:[],combos:0,plates:[],plateP:0,plateT:0,bossHint:'',lastPh:'',lastPv:-1,end:null,prepMsg:'',lastNote:''};
+  G={client:1,cid:s.cid,ch,wave:1,phase:'',inv:{scrap:0,cloth:0,powder:0,crystal:0},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],t:0,kills:0,shake:0,banner:null,hudT:0,ev:[],pv:0,netIn:[],petList:[],eggs:0,slotCtrl:['ai','ai','ai','ai'],names:['','','',''],rem:0,emap:new Map(),fields:[],combos:0,plates:[],plateP:0,plateT:0,bossHint:'',night:false,torches:[],crates:[],fogs:[],buffAtk:0,buffDef:0,lastPh:'',lastPv:-1,end:null,prepMsg:'',lastNote:''};
   bg=makeBg(ch);show('game');buildHeroCards();
  }
  G.wave=clamp(num(s.w,1)|0,1,5);G.rem=num(s.rem)|0;G.kills=num(s.k)|0;
@@ -1080,6 +1175,10 @@ function applySnap(s){
  G.structs=(Array.isArray(s.ss)?s.ss:[]).map(a=>({kind:['wall','turret','golem'].includes(a[0])?a[0]:'wall',x:num(a[1]),y:num(a[2]),a:num(a[3]),face:num(a[4]),flash:a[5]?.1:0,life:num(a[6])<0?undefined:num(a[6]),hp:num(a[7]),maxHp:num(a[8],1)||1,r:num(a[9],15),sock:num(a[10])<0?undefined:num(a[10])}));
  G.drops=(Array.isArray(s.ds)?s.ds:[]).filter(a=>MAT[a[0]]).map(a=>({k:a[0],x:num(a[1]),y:num(a[2]),life:num(a[3]),ph:(num(a[1])+num(a[2]))%6}));
  G.fields=(Array.isArray(s.fs)?s.fs:[]).filter(a=>ELS[a[0]]).map(a=>({el:ELS[a[0]],x:num(a[1]),y:num(a[2]),r:clamp(num(a[3],100),10,300),life:num(a[4]),max:num(a[5],1)||1}));G.combos=num(s.cb)|0;G.bossHint=String(s.bh||'').slice(0,60);G.plates=(Array.isArray(s.pls)?s.pls:[]).slice(0,4).map(a=>({x:num(a[0]),y:num(a[1]),r:clamp(num(a[2],34),10,60),on:!!a[3]}));G.plateP=num(s.pp&&s.pp[0]);G.plateT=num(s.pp&&s.pp[1]);
+ G.night=!!s.nt;G.buffAtk=num(s.bf&&s.bf[0]);G.buffDef=num(s.bf&&s.bf[1]);
+ G.torches=(Array.isArray(s.tc)?s.tc:[]).slice(0,8).map(a=>({x:num(a[0]),y:num(a[1]),r:14,on:!!a[2],prog:clamp(num(a[3]),0,1),hp:num(a[4]),maxHp:160}));
+ G.crates=(Array.isArray(s.cr)?s.cr:[]).slice(0,4).map(a=>({x:num(a[0]),y:num(a[1]),t:num(a[2]),prog:clamp(num(a[3]),0,1),drop:num(a[4])}));
+ G.fogs=(Array.isArray(s.fg)?s.fg:[]).slice(0,12).map(a=>({x:num(a[0]),y:num(a[1]),r:clamp(num(a[2]),0,200)}));
  G.zones=(Array.isArray(s.zs)?s.zs:[]).map(a=>({kind:ZONE_KINDS.includes(a[0])?a[0]:'fire',x:num(a[1]),y:num(a[2]),r:num(a[3],20),life:num(a[4]),max:num(a[5],1)||1,vx:num(a[6]),vy:num(a[7])}));
  G.bullets=(Array.isArray(s.bs)?s.bs:[]).map(a=>({x:num(a[0]),y:num(a[1]),vx:num(a[2]),vy:num(a[3]),r:clamp(num(a[4],3),1,10),col:safeCol(a[5]),flame:!!a[6],life:num(a[7])}));
  for(const v of(Array.isArray(s.ev)?s.ev:[]).slice(0,80)){if(!Array.isArray(v))continue;
