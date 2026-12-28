@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>정령 캠프 4</title>
-<meta name="claude:search" content="네 명의 정령사(바람·불·물·땅)가 펫과 함께 좀비 무리를 막아내는 협동 디펜스 게임. 방 코드로 친구와 온라인 4인 협동도 된다. 웨이브 사이에 재료로 무기·바리케이드·포탑·펫 알·펫 파츠 조끼를 제작하고, 독수리 조끼를 입으면 펫과 하늘을 날며 공격한다. 펫 피로도를 관리하며 챕터를 깬다. 탑다운 웨이브 서바이벌, 로컬 4인 협동, 빈 자리는 AI 동료.">
+<meta name="claude:search" content="네 명의 정령사(바람·불·물·땅)가 펫과 함께 좀비 무리를 막아내는 협동 디펜스 게임. 방 코드로 친구와 온라인 4인 협동도 된다. 웨이브 사이에 재료로 무기·바리케이드·포탑·펫 알·펫 파츠 조끼를 제작하고, 두 정령의 스킬을 겹쳐 증기·용암·얼음 폭풍 같은 정령 콤보를 터뜨리고, 독수리 조끼를 입으면 펫과 하늘을 날며 공격한다. 펫 피로도를 관리하며 챕터를 깬다. 탑다운 웨이브 서바이벌, 로컬 4인 협동, 빈 자리는 AI 동료.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -99,6 +99,13 @@ h1,h2,h3{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0;line-h
 .foot .go{background:var(--acc);color:#1a0c03;font-weight:900;font-size:17px;padding:10px 22px}
 .cost{font-size:13px;color:var(--dim)}
 .cost.no{color:var(--bad)}
+#codex{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.cb{background:var(--panel);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.cb .els{display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px}
+.cb .els i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.cb b{font-family:'Black Han Sans';font-weight:400;font-size:22px}
+.cb p{margin:0;font-size:13.5px;color:var(--dim)}
+.cb.no b{color:#6d6656}
 #online{background:var(--panel);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 #online .line{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #online input{font:inherit;font-size:16px;color:var(--ink);background:#100f0c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;width:180px}
@@ -127,12 +134,16 @@ h1,h2,h3{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0;line-h
   <h2>챕터 선택</h2>
   <p class="hint" id="chapHint">챕터를 누르면 바로 시작해요. 챕터마다 웨이브 5개, 마지막은 보스입니다.</p>
   <div id="chaps"></div>
+  <h2>정령 콤보 도감</h2>
+  <p class="hint">다른 정령사가 스킬을 쓴 자리(색 동그라미)에 들어가 내 스킬을 쓰면 두 힘이 합쳐져요. 처음 터뜨린 콤보는 여기 기록됩니다.</p>
+  <div id="codex"></div>
   <div class="how">
    <h2>플레이 방법</h2>
    <ul>
     <li><b>이동만 하면 공격은 자동</b>으로 가까운 좀비를 노립니다.</li>
     <li><b>정령 스킬</b> 키보드 A는 Q, 키보드 B는 /, 패드는 A 버튼.</li>
     <li><b>펫 합체</b>는 펫에게 파츠 조끼를 만들어 입혀야 쓸 수 있어요. 키보드 A는 E, 키보드 B는 ., 패드는 B 버튼. <b>독수리 조끼</b>를 입으면 독수리와 함께 하늘을 날며 위에서 공격합니다.</li>
+    <li><b>정령 콤보</b>: 스킬을 쓰면 그 자리에 4초간 내 정령의 기운(색 동그라미)이 남아요. 다른 정령사가 그 안에서 스킬을 쓰면 콤보가 터집니다. AI 동료도 콤보를 노려요.</li>
     <li><b>펫 피로도</b>는 싸우고 합체할수록 오릅니다. 70이 넘으면 느려지고, 100이면 잠들어 버려요. 쉬게 하거나 간식을 만들어 주세요.</li>
     <li>좀비가 떨어뜨린 <b>재료</b>를 주워서 웨이브 사이에 무기·시설·펫을 만듭니다. 펫은 챕터가 바뀌어도 남아요.</li>
     <li>가운데 <b>정령석</b>이 부서지면 챕터 실패. 쓰러진 동료 곁에 서 있으면 빨리 일어납니다.</li>
@@ -206,6 +217,20 @@ CTRL_NAME.me='이 기기';CTRL_NAME.net='온라인';
 const KEY_S={ai:'자동',k1:'Q',k2:'/',pad0:'A',pad1:'A',pad2:'A',pad3:'A',touch:'버튼',me:'Q',net:''};
 const KEY_B={ai:'자동',k1:'E',k2:'.',pad0:'B',pad1:'B',pad2:'B',pad3:'B',touch:'버튼',me:'E',net:''};
 const ET=Object.keys(EN);
+const ELS=['wind','fire','water','earth'];
+const ELC={wind:'#5fe3c0',fire:'#ff6b3d',water:'#4aa8ff',earth:'#e0a849'};
+const ELN={wind:'바람',fire:'불',water:'물',earth:'땅'};
+const COMBO={
+ 'fire+wind':{id:'firestorm',name:'화염 폭풍',desc:'회오리에 불이 붙어 휩쓸고 다녀요'},
+ 'fire+water':{id:'steam',name:'증기 구름',desc:'뜨거운 김에 좀비가 앞을 못 봐 공격을 멈춰요'},
+ 'water+wind':{id:'ice',name:'얼음 폭풍',desc:'주변 좀비를 꽁꽁 얼려요'},
+ 'earth+water':{id:'mud',name:'진흙 늪',desc:'좀비가 거의 움직이지 못해요'},
+ 'earth+fire':{id:'lava',name:'용암 분출',desc:'크게 터진 뒤 용암 지대가 남아요'},
+ 'earth+wind':{id:'sand',name:'모래 폭풍',desc:'넓은 모래바람이 좀비 눈을 가려요'},
+};
+const COMBO_LIST=Object.entries(COMBO).map(([k,v])=>({...v,pair:k.split('+')}));
+const ZONE_KINDS=['tornado','fire','steam','firestorm','mud','lava','sand'];
+const comboKey=(a,b)=>[a,b].sort().join('+');
 /* online state: host runs the game, clients send input and draw snapshots */
 const NET={mode:null,peer:null,conns:[],host:null,code:'',players:[],myIdx:0,err:'',status:'',sendT:0,latch:{s:false,b:false}};
 const online=()=>NET.mode!==null;
@@ -214,9 +239,9 @@ const isClient=()=>NET.mode==='client';
 /* ---------- save ---------- */
 const KEY='spirit-camp4-save';
 let save;
-function defSave(){return{v:1,unlocked:1,stars:[0,0,0],pets:[],nextId:1,eggs:0,slots:[matchMedia('(pointer:coarse)').matches?'touch':'k1','ai','ai','ai']}}
+function defSave(){return{v:1,unlocked:1,stars:[0,0,0],pets:[],nextId:1,eggs:0,combos:[],slots:[matchMedia('(pointer:coarse)').matches?'touch':'k1','ai','ai','ai']}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
-function loadSave(d){let s=d&&d.save;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}save=Object.assign(defSave(),s||{});for(const p of save.pets){p.fat=p.fat||0;p.vest=!!p.vest}}
+function loadSave(d){let s=d&&d.save;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}save=Object.assign(defSave(),s||{});for(const p of save.pets){p.fat=p.fat||0;p.vest=!!p.vest}if(!Array.isArray(save.combos))save.combos=[]}
 
 /* ---------- canvas ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');
@@ -230,7 +255,7 @@ const TURRETS=[...Array(6)].map((_,i)=>{const a=i/6*TAU;return{x:W/2+Math.cos(a)
 /* ---------- game setup ---------- */
 function mkHero(i){const c=CLS[i],a=i/4*TAU+TAU/8;return{i,c,x:W/2+Math.cos(a)*110,y:H/2+Math.sin(a)*110,hp:c.hp,maxHp:c.hp,r:14,lv:1,cd:0,sk:0,skT:0,bondT:0,bondCd:0,down:false,downT:0,face:a,flash:0,trail:0,bob:0}}
 function newChapter(ch){
- G={ch,wave:1,phase:'prep',inv:{scrap:12,cloth:8,powder:4,crystal:3},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],spawnT:0,gap:1,t:0,kills:0,shake:0,banner:null,hudT:0,clearT:0,ev:[],eid:0,pv:1,netIn:[],petList:save.pets,eggs:save.eggs,cid:Date.now()%1e9,end:null};
+ G={ch,wave:1,phase:'prep',inv:{scrap:12,cloth:8,powder:4,crystal:3},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],spawnT:0,gap:1,t:0,kills:0,shake:0,banner:null,hudT:0,clearT:0,ev:[],eid:0,pv:1,netIn:[],petList:save.pets,eggs:save.eggs,cid:Date.now()%1e9,end:null,fields:[],combos:0};
  if(NET.mode==='host'){G.slotCtrl=[0,1,2,3].map(i=>i===0?'me':NET.players.some(p=>p.idx===i)?'net':'ai');G.names=[0,1,2,3].map(i=>(NET.players.find(p=>p.idx===i)||{}).name||'')}
  else{G.slotCtrl=[...save.slots];G.names=['','','','']}
  syncPets();bg=makeBg(ch);show('game');buildHeroCards();openPrep('정비 시간: 재료로 시설과 펫을 준비하세요.');
@@ -337,6 +362,8 @@ function update(dt){
  for(const p of G.pets)upPet(p,dt);
  for(const s of G.structs)upStruct(s,dt);
  for(const z of G.zones)upZone(z,dt);
+ for(const f of G.fields){f.life-=dt;if(f.zone){f.x=f.zone.x;f.y=f.zone.y;if(f.zone.life<=0||f.zone.kind!=='tornado')f.life=0}}
+ G.fields=G.fields.filter(f=>f.life>0);
  for(const e of G.enemies)if(!e.dead)upEnemy(e,dt);
  separate();upBullets(dt);upDrops(dt);fxStep(dt);
  G.enemies=G.enemies.filter(e=>!e.dead);
@@ -388,19 +415,44 @@ function fire(h,t){
 }
 function doSkill(h){
  const m=wm(h),id=h.c.id;h.sk=h.c.skillCd;
- if(id==='wind'){G.zones.push({kind:'tornado',x:h.x,y:h.y,r:55,life:4,max:4,dps:30*m,vx:Math.cos(h.face)*120,vy:Math.sin(h.face)*120,pull:1});text(h.x,h.y-30,'회오리!','#c8fff0')}
- else if(id==='fire'){boom(h.x,h.y,150,70*m,'h');for(const e of G.enemies)if(!e.dead&&dist(e,h)<170){e.burn=3;e.burnD=8*m}text(h.x,h.y-30,'화염 폭발!','#ffcf6b')}
- else if(id==='water'){for(const o of G.heroes){if(o.down){o.down=false;o.hp=o.maxHp*.5}else o.hp=Math.min(o.maxHp,o.hp+60)}G.base.hp=Math.min(G.base.maxHp,G.base.hp+80);for(const e of G.enemies)if(dist(e,h)<260)e.slow=3;ring(h.x,h.y,260,'#8fd0ff');text(h.x,h.y-30,'치유의 비!','#bfe6ff')}
- else{addStruct('golem',clamp(h.x+Math.cos(h.face)*30,20,W-20),clamp(h.y+Math.sin(h.face)*30,20,H-20),{life:12,dmg:9*m,taunt:1});text(h.x,h.y-30,'바위 정령!','#f0d29a')}
+ if(id==='wind'){const z={kind:'tornado',x:h.x,y:h.y,r:55,life:4,max:4,dps:30*m,vx:Math.cos(h.face)*120,vy:Math.sin(h.face)*120,pull:1};G.zones.push(z);text(h.x,h.y-30,'회오리!','#c8fff0');castField(h,h.x,h.y,110,4,z)}
+ else if(id==='fire'){boom(h.x,h.y,150,70*m,'h');for(const e of G.enemies)if(!e.dead&&dist(e,h)<170){e.burn=3;e.burnD=8*m}text(h.x,h.y-30,'화염 폭발!','#ffcf6b');castField(h,h.x,h.y,150,4)}
+ else if(id==='water'){for(const o of G.heroes){if(o.down){o.down=false;o.hp=o.maxHp*.5}else o.hp=Math.min(o.maxHp,o.hp+60)}G.base.hp=Math.min(G.base.maxHp,G.base.hp+80);for(const e of G.enemies)if(dist(e,h)<260)e.slow=3;ring(h.x,h.y,260,'#8fd0ff');text(h.x,h.y-30,'치유의 비!','#bfe6ff');castField(h,h.x,h.y,200,4)}
+ else{const gx=clamp(h.x+Math.cos(h.face)*30,20,W-20),gy=clamp(h.y+Math.sin(h.face)*30,20,H-20);addStruct('golem',gx,gy,{life:12,dmg:9*m,taunt:1});text(h.x,h.y-30,'바위 정령!','#f0d29a');castField(h,gx,gy,130,5)}
+}
+/* spirit combos: a skill cast inside another element's fresh skill circle fuses the two */
+function castField(h,x,y,r,life,zone){
+ const el=h.c.id;
+ const f=G.fields.filter(q=>q.el!==el&&q.life>0&&Math.hypot(q.x-x,q.y-y)<q.r+r*.6).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+ if(f){f.life=0;triggerCombo(f,{el,x,y,owner:h.i,zone});return}
+ G.fields.push({el,x,y,r,life,max:life,owner:h.i,zone});
+}
+function triggerCombo(a,b){
+ const C=COMBO[comboKey(a.el,b.el)];if(!C)return;
+ const x=(a.x+b.x)/2,y=(a.y+b.y)/2,m=(wm(G.heroes[a.owner])+wm(G.heroes[b.owner]))/2;
+ const wz=a.el==='wind'?a.zone:b.el==='wind'?b.zone:null;
+ if(C.id==='firestorm'){if(wz&&wz.life>0)Object.assign(wz,{kind:'firestorm',r:90,life:5,max:5,dps:60*m,burn:10*m,pull:1});else G.zones.push({kind:'firestorm',x,y,r:90,life:5,max:5,dps:60*m,burn:10*m,pull:1,vx:rnd(-110,110),vy:rnd(-110,110)})}
+ else if(C.id==='steam')G.zones.push({kind:'steam',x,y,r:165,life:6,max:6,dps:12*m,vx:0,vy:0,blind:1,slowK:.7});
+ else if(C.id==='mud')G.zones.push({kind:'mud',x,y,r:175,life:7,max:7,dps:9*m,vx:0,vy:0,slowK:.15});
+ else if(C.id==='ice'){for(const e of G.enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<230+e.r){e.freeze=e.t==='boss'?1.2:3.2;hitEnemy(e,40*m)}ring(x,y,230,'#dff4ff');ring(x,y,150,'#ffffff');burst(x,y,'#dff4ff',30);if(wz)wz.life=0}
+ else if(C.id==='lava'){boom(x,y,135,100*m,'h');G.zones.push({kind:'lava',x,y,r:110,life:5,max:5,dps:40*m,vx:0,vy:0,burn:6*m})}
+ else if(C.id==='sand'){G.zones.push({kind:'sand',x,y,r:215,life:6,max:6,dps:14*m,vx:wz?wz.vx*.4:0,vy:wz?wz.vy*.4:0,blind:1});if(wz)wz.life=0}
+ G.combos++;G.shake=Math.max(G.shake,8);
+ banner('정령 콤보! '+C.name,1.8);
+ text(x,y-44,ELN[a.el]+' + '+ELN[b.el],'#ffffff');
+ if(!save.combos.includes(C.id)){save.combos.push(C.id);persist();text(x,y-64,'새 콤보 발견!','#ffe27a')}
+ if(NET.mode==='host')G.ev.push(['c',C.id]);
 }
 function ai(h){
  const b=G.base;let goal=null;
  const t=nearestEnemy(b.x,b.y,340)||nearestEnemy(h.x,h.y,230);
- if(h.c.id==='water'){const hurt=G.heroes.filter(o=>o!==h&&(o.down||o.hp<o.maxHp*.6)).sort((p,q)=>p.hp-q.hp)[0];if(hurt)goal={x:hurt.x,y:hurt.y,d:45}}
+ let cf=null;
+ if(h.sk<=0){cf=G.fields.filter(q=>q.el!==h.c.id&&q.life>.7&&dist(q,h)<340).sort((p,q)=>dist(p,h)-dist(q,h))[0]||null;if(cf)goal={x:cf.x,y:cf.y,d:cf.r*.4}}
+ if(!goal&&h.c.id==='water'){const hurt=G.heroes.filter(o=>o!==h&&(o.down||o.hp<o.maxHp*.6)).sort((p,q)=>p.hp-q.hp)[0];if(hurt)goal={x:hurt.x,y:hurt.y,d:45}}
  if(!goal&&t){const d=Math.max(30,(h.c.range+(flying(h)?60:0))*.7),a=Math.atan2(h.y-t.y,h.x-t.x);goal={x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d,d:12}}
  if(!goal){let best=null,bd=170;for(const dr of G.drops){const q=dist(dr,h);if(q<bd){bd=q;best=dr}}if(best)goal={x:best.x,y:best.y,d:5}}
  if(!goal){const a=h.i/4*TAU+TAU/8;goal={x:b.x+Math.cos(a)*112,y:b.y+Math.sin(a)*112,d:8}}
- const gd=dist(goal,b);if(gd>300){goal.x=b.x+(goal.x-b.x)*300/gd;goal.y=b.y+(goal.y-b.y)*300/gd}
+ const gd=dist(goal,b);if(gd>300&&!cf){goal.x=b.x+(goal.x-b.x)*300/gd;goal.y=b.y+(goal.y-b.y)*300/gd}
  let x=0,y=0;const dx=goal.x-h.x,dy=goal.y-h.y,d=Math.hypot(dx,dy);if(d>goal.d){x=dx/d;y=dy/d}
  if(h.c.id!=='fire'&&!flying(h)){const n=nearestEnemy(h.x,h.y,30);if(n){const a=Math.atan2(h.y-n.y,h.x-n.x);x+=Math.cos(a)*1.2;y+=Math.sin(a)*1.2}}
  let skill=false;const id=h.c.id;
@@ -408,6 +460,7 @@ function ai(h){
  else if(id==='fire')skill=cnt(h.x,h.y,140)>=4;
  else if(id==='water')skill=G.heroes.some(o=>o.down||o.hp<o.maxHp*.4)||b.hp<b.maxHp*.5;
  else skill=cnt(h.x,h.y,260)>=6;
+ if(cf)skill=dist(cf,h)<cf.r*.7;
  const p=petObj(h.i);let bond=false;
  if(p&&p.p.vest&&p.p.fat<60&&!p.ex){bond=cnt(h.x,h.y,260)>=6||G.enemies.some(e=>e.t==='boss'&&dist(e,h)<300)||(p.p.t==='turtle'&&h.hp<h.maxHp*.4)}
  return{x,y,skill,bond};
@@ -448,17 +501,19 @@ function upStruct(s,dt){
 function upZone(z,dt){
  z.life-=dt;z.x+=z.vx*dt;z.y+=z.vy*dt;
  if(z.x<20||z.x>W-20)z.vx*=-1;if(z.y<20||z.y>H-20)z.vy*=-1;
- for(const e of G.enemies){if(e.dead)continue;const d=dist(e,z);if(d<z.r+e.r){hitEnemy(e,z.dps*dt);if(z.pull&&e.t!=='boss'&&d>4){e.x+=(z.x-e.x)/d*90*dt;e.y+=(z.y-e.y)/d*90*dt}}}
+ for(const e of G.enemies){if(e.dead)continue;const d=dist(e,z);if(d<z.r+e.r){hitEnemy(e,z.dps*dt);if(z.blind)e.blind=.35;if(z.slowK){e.slowK=Math.min(e.slowKT>0?e.slowK:1,z.slowK);e.slowKT=.25}if(z.burn){e.burn=2;e.burnD=Math.max(e.burnD,z.burn)}if(z.pull&&e.t!=='boss'&&d>4){e.x+=(z.x-e.x)/d*90*dt;e.y+=(z.y-e.y)/d*90*dt}}}
 }
 function upEnemy(e,dt){
- const d=e.d;e.flash-=dt;e.slow-=dt;e.ph+=dt*(6+e.spd/20);e.lunge=Math.max(0,e.lunge-dt);
+ const d=e.d;e.flash-=dt;e.slow-=dt;e.blind=(e.blind||0)-dt;e.slowKT=(e.slowKT||0)-dt;e.ph+=dt*(6+e.spd/20);e.lunge=Math.max(0,e.lunge-dt);
  if(e.burn>0){e.burn-=dt;hitEnemy(e,e.burnD*dt);if(Math.random()<dt*8)G.fx.push({x:e.x+rnd(-6,6),y:e.y,vx:0,vy:-40,life:.4,max:.4,col:'#ff9a3d',r:2.5});if(e.dead)return}
+ if(e.freeze>0){e.freeze-=dt;return}
  const B=G.base;let tg=B,td=dist(e,B)-B.r;
  for(const h of G.heroes){if(h.down)continue;if(flying(h)&&!d.ranged)continue;const p=petObj(h.i),taunt=h.bondT>0&&p&&p.p.t==='turtle';const q=dist(e,h)-h.r;if((q<140||(taunt&&q<200))&&(q<td||taunt)){tg=h;td=q;if(taunt)break}}
  for(const s of G.structs){const q=dist(e,s)-s.r;if(q<(s.taunt?130:30)&&(q<td||s.taunt)){tg=s;td=q}}
  if(e.t==='boss')bossAI(e,dt);
  const reach=d.ranged||e.r+6;
- if(td>reach){const a=Math.atan2(tg.y-e.y,tg.x-e.x),sp=e.spd*(e.slow>0?.5:1)*(e.charge>0?3.2:1);e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;e.face=a}
+ if(td>reach){const a=Math.atan2(tg.y-e.y,tg.x-e.x),sp=e.spd*(e.slowKT>0?e.slowK:e.slow>0?.5:1)*(e.charge>0?3.2:1);e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;e.face=a}
+ else if(e.blind>0){e.face+=dt*3}
  else{e.face=Math.atan2(tg.y-e.y,tg.x-e.x);e.cd-=dt;if(e.cd<=0){e.cd=d.ranged?1.6:1;
   if(d.boom){boom(e.x,e.y,d.boom,d.dmg*e.dmgM,'e');e.dead=true;return}
   if(d.ranged)shot(e.x,e.y,e.face,260,d.dmg*e.dmgM,{team:'e',col:'#b6ff5c',life:1.2,r:5});
@@ -509,7 +564,7 @@ function waveClear(){
  for(const p of save.pets)p.fat=Math.max(0,p.fat-20);
  for(const p of G.pets)if(p.p.fat<=50)p.ex=false;
  persist();
- G.zones=[];G.bullets=[];
+ G.zones=[];G.bullets=[];G.fields=[];
  if(w>=5){win();return}
  G.phase='clear';G.clearT=1.4;banner('웨이브 '+w+' 클리어!',1.6);
  G.reward='웨이브 '+w+' 클리어! 보상 '+costStr(rw)+' · 펫 피로도 -20';
@@ -552,6 +607,7 @@ function renderPrep(note){
  <h3>펫</h3>
  <div class="row"><div class="t"><b>펫 알 부화</b><span>${G.eggs===0?'첫 알은 꼭 독수리!':'독수리·멍멍이·거북이·불여우·토끼 중 하나'} · 펫은 다음 챕터에도 남아요</span></div><div>${costBtn('egg',0,'부화',EGG,true)}</div></div>
  <div class="rows" style="margin-top:8px">${pets||'<p class="sub">아직 펫이 없어요.</p>'}</div>
+ <p class="sub">콤보 팁: 동료가 스킬을 쓴 색 동그라미 안에서 내 스킬을 쓰면 정령 콤보가 터져요. 발견 ${save.combos.length}/${COMBO_LIST.length}</p>
  <h3>정령력 강화</h3><div class="rows">${heroRows}</div>
  <h3>캠프 시설</h3><div class="rows">${base}</div>
  ${isClient()?'<div class="foot"><button data-act="leave">방 나가기</button><span class="sub" style="align-self:center">재료는 팀 공용 · 호스트가 웨이브를 시작해요</span></div>':`<div class="foot"><button data-act="lobby">로비로</button><button class="go" data-act="go">웨이브 ${G.wave} 시작</button></div>`}`;
@@ -668,6 +724,8 @@ function drawEnemy(e){
  cx.fillStyle='#ff3b30';const er=Math.max(1.8,r*.11);circ(r*.55,-r*.2,er);cx.fill();circ(r*.55,r*.2,er);cx.fill();
  if(e.t==='boss'){cx.fillStyle='#c9b458';for(let i=-2;i<=2;i++){cx.beginPath();cx.moveTo(-r*.1,i*r*.22-5);cx.lineTo(-r*.6,i*r*.26);cx.lineTo(-r*.1,i*r*.22+5);cx.fill()}}
  cx.restore();
+ if(e.freeze>0){cx.fillStyle='rgba(200,235,255,.55)';circ(e.x,e.y,r+4);cx.fill();cx.strokeStyle='#ffffff';cx.lineWidth=1.5;for(let i=0;i<3;i++){const a=i/3*Math.PI;cx.beginPath();cx.moveTo(e.x-Math.cos(a)*(r+2),e.y-Math.sin(a)*(r+2));cx.lineTo(e.x+Math.cos(a)*(r+2),e.y+Math.sin(a)*(r+2));cx.stroke()}}
+ if(e.blind>0){cx.fillStyle='rgba(230,230,230,.8)';for(let i=0;i<3;i++){const a=G.t*5+i*2.1;circ(e.x+Math.cos(a)*r*.8,e.y-r-6+Math.sin(a)*3,2);cx.fill()}}
  if(e.slow>0){cx.strokeStyle='rgba(143,208,255,.7)';cx.lineWidth=2;circ(e.x,e.y,r+3);cx.stroke()}
  if(e.t!=='boss'&&e.hp<e.maxHp)hpBar(e.x,e.y-r-8,r*2,e.hp/e.maxHp,'#ff5a5f');
 }
@@ -716,8 +774,16 @@ function drawDrop(d){const y=d.y+Math.sin(d.ph)*2,c=MAT[d.k][1];cx.globalAlpha=d
  else if(d.k==='cloth'){cx.save();cx.translate(d.x,y);cx.rotate(.3);cx.fillRect(-6,-5,12,10);cx.fillStyle='rgba(0,0,0,.2)';cx.fillRect(-6,-1,12,2);cx.restore()}
  else{cx.save();cx.translate(d.x,y);cx.rotate(d.ph*.3);cx.fillRect(-6,-3,12,6);cx.fillRect(-3,-6,6,12);cx.fillStyle='#6b737b';circ(0,0,2);cx.fill();cx.restore()}
  cx.globalAlpha=1}
-function drawZone(z){const k=z.life/z.max;
- if(z.kind==='tornado'){cx.save();cx.translate(z.x,z.y);for(let i=0;i<4;i++){cx.rotate(G.t*6+i);cx.strokeStyle=`rgba(200,255,240,${.5*k+.1})`;cx.lineWidth=3;cx.beginPath();cx.ellipse(0,0,z.r*(1-i*.18),z.r*.45*(1-i*.18),0,0,Math.PI*1.4);cx.stroke()}cx.restore()}
+function drawField(f){const k=clamp(f.life/f.max,0,1),c=ELC[f.el];
+ cx.save();cx.globalAlpha=.25+.35*k;cx.strokeStyle=c;cx.lineWidth=3;cx.setLineDash([10,8]);cx.lineDashOffset=-G.t*30;circ(f.x,f.y,f.r);cx.stroke();cx.setLineDash([]);
+ cx.globalAlpha=.08+.08*k;cx.fillStyle=c;circ(f.x,f.y,f.r);cx.fill();cx.globalAlpha=.6+.4*Math.abs(Math.sin(G.t*5));
+ cx.font='700 13px Noto Sans KR';cx.textAlign='center';cx.fillStyle=c;cx.fillText(ELN[f.el]+'의 기운 · 콤보 가능',f.x,f.y-f.r-6);cx.restore()}
+function drawZone(z){const k=clamp(z.life/z.max,0,1);
+ if(z.kind==='steam'){for(let i=0;i<9;i++){const a=i/9*TAU+G.t*.4,rr=z.r*(.35+.4*((i*37)%10)/10);cx.fillStyle=`rgba(235,240,245,${.22*k})`;circ(z.x+Math.cos(a)*rr,z.y+Math.sin(a)*rr*.7,z.r*.38);cx.fill()}return}
+ if(z.kind==='mud'){cx.fillStyle=`rgba(92,66,40,${.6*k})`;cx.beginPath();cx.ellipse(z.x,z.y,z.r,z.r*.8,0,0,TAU);cx.fill();cx.fillStyle=`rgba(140,105,70,${.7*k})`;for(let i=0;i<6;i++){const a=i*1.7+G.t*.5;circ(z.x+Math.cos(a)*z.r*.55,z.y+Math.sin(a)*z.r*.45,4+2*Math.sin(G.t*4+i));cx.fill()}return}
+ if(z.kind==='lava'){const g=cx.createRadialGradient(z.x,z.y,4,z.x,z.y,z.r);g.addColorStop(0,`rgba(255,230,120,${.85*k})`);g.addColorStop(.5,`rgba(255,90,20,${.7*k})`);g.addColorStop(1,'rgba(120,20,0,0)');cx.fillStyle=g;circ(z.x,z.y,z.r);cx.fill();cx.strokeStyle=`rgba(40,10,0,${.6*k})`;cx.lineWidth=3;for(let i=0;i<5;i++){const a=i*1.26;cx.beginPath();cx.moveTo(z.x,z.y);cx.lineTo(z.x+Math.cos(a)*z.r*.7,z.y+Math.sin(a)*z.r*.7);cx.stroke()}return}
+ if(z.kind==='sand'){cx.save();cx.translate(z.x,z.y);for(let i=0;i<5;i++){cx.rotate(G.t*2+i*.9);cx.strokeStyle=`rgba(225,190,120,${.35*k+.05})`;cx.lineWidth=6;cx.beginPath();cx.arc(0,0,z.r*(1-i*.15),0,Math.PI*.9);cx.stroke()}cx.restore();return}
+ if(z.kind==='tornado'||z.kind==='firestorm'){const fs=z.kind==='firestorm';cx.save();cx.translate(z.x,z.y);for(let i=0;i<4;i++){cx.rotate(G.t*6+i);cx.strokeStyle=fs?`rgba(255,${140+i*25},60,${.7*k+.1})`:`rgba(200,255,240,${.5*k+.1})`;cx.lineWidth=fs?5:3;cx.beginPath();cx.ellipse(0,0,z.r*(1-i*.18),z.r*.45*(1-i*.18),0,0,Math.PI*1.4);cx.stroke()}cx.restore()}
  else{const g=cx.createRadialGradient(z.x,z.y,2,z.x,z.y,z.r);g.addColorStop(0,`rgba(255,200,90,${.6*k})`);g.addColorStop(1,'rgba(255,90,30,0)');cx.fillStyle=g;circ(z.x,z.y,z.r);cx.fill()}}
 function draw(){
  const w=cv.width,h=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0e0d0a';cx.fillRect(0,0,w,h);
@@ -726,7 +792,8 @@ function draw(){
  cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();
  cx.drawImage(bg,0,0);
  if(G.phase==='prep'){cx.strokeStyle='rgba(255,255,255,.18)';cx.lineWidth=2;cx.setLineDash([4,5]);const used=new Set(G.structs.map(s=>s.kind+s.sock));WALLS.forEach((s,i)=>{if(!used.has('wall'+i)){circ(s.x,s.y,20);cx.stroke()}});TURRETS.forEach((s,i)=>{if(!used.has('turret'+i)){circ(s.x,s.y,13);cx.stroke()}});cx.setLineDash([])}
- for(const z of G.zones)if(z.kind==='fire')drawZone(z);
+ for(const f of G.fields||[])drawField(f);
+ for(const z of G.zones)if(z.kind!=='tornado'&&z.kind!=='firestorm'&&z.kind!=='steam'&&z.kind!=='sand')drawZone(z);
  for(const d of G.drops)drawDrop(d);
  for(const s of G.structs)drawStruct(s);
  drawBase();
@@ -735,7 +802,7 @@ function draw(){
  const hs=[...G.heroes].sort((a,b)=>(flying(a)?1:0)-(flying(b)?1:0)||a.y-b.y);
  for(const hh of hs)drawHero(hh);
  for(const p of G.pets)if(p.p.t==='eagle')drawPet(p);
- for(const z of G.zones)if(z.kind==='tornado')drawZone(z);
+ for(const z of G.zones)if(z.kind==='tornado'||z.kind==='firestorm'||z.kind==='steam'||z.kind==='sand')drawZone(z);
  for(const b of G.bullets){if(b.flame){cx.fillStyle=`rgba(255,${120+Math.floor(b.life*250)},60,${clamp(b.life*2.2,0,1)})`;circ(b.x,b.y,b.r*(1.4-b.life));cx.fill()}else{cx.strokeStyle=b.col;cx.lineWidth=b.r;cx.lineCap='round';cx.beginPath();cx.moveTo(b.x-b.vx*.02,b.y-b.vy*.02);cx.lineTo(b.x,b.y);cx.stroke()}}
  for(const p of G.fx){const k=p.life/p.max;if(p.ring){cx.strokeStyle=p.col;cx.globalAlpha=k;cx.lineWidth=4;circ(p.x,p.y,p.r*(1.1-k*.6));cx.stroke()}else{cx.globalAlpha=k;cx.fillStyle=p.col;circ(p.x,p.y,p.r);cx.fill()}}
  cx.globalAlpha=1;
@@ -759,7 +826,7 @@ function fxStep(dt){
 function buildHeroCards(){$('heroes').innerHTML=CLS.map((c,i)=>`<div class="hc" style="--c:${c.color}"><div class="n"><b>P${i+1} ${c.el}</b><span id="hcC${i}"></span></div><div class="hp"><i id="hcH${i}"></i></div><div class="s" id="hcS${i}"></div><div class="s" id="hcP${i}"></div><div class="fat"><i id="hcF${i}"></i></div></div>`).join('')}
 function hud(){
  const b=G.base;$('hChap').textContent=`챕터 ${G.ch+1} · ${CH[G.ch].name}`;
- $('hWave').textContent=`웨이브 ${Math.min(G.wave,5)}/5 · 남은 적 ${G.client?G.rem:G.spawnQ.length+G.enemies.length}`;
+ $('hWave').textContent=`웨이브 ${Math.min(G.wave,5)}/5 · 남은 적 ${G.client?G.rem:G.spawnQ.length+G.enemies.length}${G.combos?' · 콤보 '+G.combos:''}`;
  $('hBase').style.width=(100*b.hp/b.maxHp)+'%';
  $('hInv').innerHTML=Object.entries(MAT).map(([k,[n,c]])=>`<span class="chip" style="--c:${c}"><i></i>${n} ${G.inv[k]}</span>`).join('');
  G.heroes.forEach((h,i)=>{const ct=G.slotCtrl[i];
@@ -779,6 +846,7 @@ function renderLobby(){
  $('slots').innerHTML=CLS.map((c,i)=>{const p=petOf(i);return`<div class="slot" style="--c:${c.color}"><h3>P${i+1} ${c.name}</h3><p>${c.desc}</p><button class="ctl" data-slot="${i}">조작: ${CTRL_NAME[save.slots[i]]}</button><div class="spet">펫: ${p?PETS[p.t].name+' ★'+p.lv+(p.vest?' · '+PETS[p.t].vest:'')+' · 피로 '+Math.round(p.fat):'없음 (정비 시간에 부화)'}</div></div>`}).join('');
  $('chaps').innerHTML=CH.map((c,i)=>{const lock=i>=save.unlocked;return`<button class="chap" style="--g1:${c.g1};--g2:${c.g2}" data-ch="${i}" ${lock?'disabled':''}><span class="cn">챕터 ${i+1}</span><b>${c.name}</b>${lock?'<span>잠김 · 이전 챕터를 깨세요</span>':stars(save.stars[i]||0)}<small>보스: ${c.boss}</small></button>`}).join('');
  drawLobbyArt();renderOnline();
+ $('codex').innerHTML=COMBO_LIST.map(C=>{const got=save.combos.includes(C.id);return`<div class="cb${got?'':' no'}"><div class="els">${C.pair.map(e=>`<span style="--c:${ELC[e]}"><i></i> ${ELN[e]}</span>`).join(' + ')}</div><b>${got?C.name:'???'}</b><p>${got?C.desc:'아직 못 찾았어요. 두 정령의 스킬을 겹쳐보세요.'}</p></div>`}).join('')+`<p class="hint" style="grid-column:1/-1">발견 ${save.combos.length}/${COMBO_LIST.length}</p>`;
  $('chapHint').textContent=isClient()?'호스트가 챕터를 고르면 모두 함께 시작해요.':'챕터를 누르면 바로 시작해요. 챕터마다 웨이브 5개, 마지막은 보스입니다.'+(NET.mode==='host'?' 방에 있는 친구들도 함께 들어와요.':'');
  for(const b of document.querySelectorAll('.chap'))if(isClient())b.disabled=true;
 }
@@ -904,18 +972,19 @@ function snap(){
  return{type:'snap',cid:G.cid,ph:G.phase,ch:G.ch,w:G.wave,k:G.kills,rem:G.spawnQ.length+G.enemies.length,inv:G.inv,b:[r(G.base.hp),G.base.maxHp],sh:f(G.shake),
   sc:G.slotCtrl,nm:G.names,pv:G.pv,eg:G.eggs,pl:G.petList,pm:G.prepMsg||'',note:G.lastNote||'',end:G.end,
   hs:G.heroes.map(h=>[r(h.x),r(h.y),r(h.hp),h.maxHp,f(h.face),h.down?1:0,f(h.downT),f(h.bondT),f(h.sk),f(h.bondCd),h.lv,h.flash>0?1:0]),
-  es:G.enemies.map(e=>[e.id,ET.indexOf(e.t),r(e.x),r(e.y),r(e.hp),r(e.maxHp),f(e.face),e.slow>0?1:0,e.flash>0?1:0,e.lunge>0?1:0]),
+  es:G.enemies.map(e=>[e.id,ET.indexOf(e.t),r(e.x),r(e.y),r(e.hp),r(e.maxHp),f(e.face),e.slow>0?1:0,e.flash>0?1:0,e.lunge>0?1:0,(e.freeze>0?1:0)|(e.blind>0?2:0)]),
   ps:G.pets.map(p=>[p.p.id,r(p.x),r(p.y),f(p.face),p.ex?1:0]),
   ss:G.structs.map(s=>[s.kind,r(s.x),r(s.y),f(s.a||0),f(s.face),s.flash>0?1:0,s.life===undefined?-1:f(s.life),r(s.hp),s.maxHp,s.r,s.sock===undefined?-1:s.sock]),
   ds:G.drops.map(d=>[d.k,r(d.x),r(d.y),f(d.life)]),
   zs:G.zones.map(z=>[z.kind,r(z.x),r(z.y),z.r,f(z.life),z.max,r(z.vx),r(z.vy)]),
+  fs:G.fields.map(q=>[ELS.indexOf(q.el),r(q.x),r(q.y),q.r,f(q.life),q.max]),cb:G.combos,
   bs:G.bullets.map(b=>[r(b.x),r(b.y),r(b.vx),r(b.vy),b.r,b.col,b.flame?1:0,f(b.life)]),
   ev:G.ev.splice(0)};
 }
 function applySnap(s){
  const ch=clamp(num(s.ch)|0,0,CH.length-1);
  if(!G||!G.client||G.ch!==ch||G.cid!==s.cid){
-  G={client:1,cid:s.cid,ch,wave:1,phase:'',inv:{scrap:0,cloth:0,powder:0,crystal:0},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],t:0,kills:0,shake:0,banner:null,hudT:0,ev:[],pv:0,netIn:[],petList:[],eggs:0,slotCtrl:['ai','ai','ai','ai'],names:['','','',''],rem:0,emap:new Map(),lastPh:'',lastPv:-1,end:null,prepMsg:'',lastNote:''};
+  G={client:1,cid:s.cid,ch,wave:1,phase:'',inv:{scrap:0,cloth:0,powder:0,crystal:0},heroes:CLS.map((c,i)=>mkHero(i)),pets:[],enemies:[],bullets:[],structs:[],drops:[],zones:[],fx:[],texts:[],base:{x:W/2,y:H/2,r:36,hp:1000,maxHp:1000},spawnQ:[],t:0,kills:0,shake:0,banner:null,hudT:0,ev:[],pv:0,netIn:[],petList:[],eggs:0,slotCtrl:['ai','ai','ai','ai'],names:['','','',''],rem:0,emap:new Map(),fields:[],combos:0,lastPh:'',lastPv:-1,end:null,prepMsg:'',lastNote:''};
   bg=makeBg(ch);show('game');buildHeroCards();
  }
  G.wave=clamp(num(s.w,1)|0,1,5);G.rem=num(s.rem)|0;G.kills=num(s.k)|0;
@@ -929,18 +998,20 @@ function applySnap(s){
  (Array.isArray(s.hs)?s.hs:[]).slice(0,4).forEach((a,i)=>{const h=G.heroes[i];h.tx=num(a[0],h.x);h.ty=num(a[1],h.y);h.hp=num(a[2]);h.maxHp=num(a[3],100)||100;h.face=num(a[4]);h.down=!!a[5];h.downT=num(a[6]);h.bondT=num(a[7]);h.sk=num(a[8]);h.bondCd=num(a[9]);h.lv=clamp(num(a[10],1)|0,1,5);if(a[11])h.flash=.1;if(!h.seen){h.x=h.tx;h.y=h.ty;h.seen=1}});
  const seen=new Set(),out=[];
  for(const a of(Array.isArray(s.es)?s.es:[])){const id=a[0],t=ET[a[1]];if(!t)continue;let e=G.emap.get(id);if(!e){e={id,t,d:EN[t],x:num(a[2]),y:num(a[3]),r:EN[t].r,ph:Math.random()*TAU,face:0,lunge:0,slow:0,flash:0};G.emap.set(id,e)}
-  e.tx=num(a[2]);e.ty=num(a[3]);e.hp=num(a[4]);e.maxHp=num(a[5],1)||1;e.face=num(a[6]);e.slow=a[7]?1:0;if(a[8])e.flash=.07;e.lunge=a[9]?.15:0;out.push(e);seen.add(id)}
+  e.tx=num(a[2]);e.ty=num(a[3]);e.hp=num(a[4]);e.maxHp=num(a[5],1)||1;e.face=num(a[6]);e.slow=a[7]?1:0;if(a[8])e.flash=.07;e.lunge=a[9]?.15:0;e.freeze=(num(a[10])&1)?1:0;e.blind=(num(a[10])&2)?1:0;out.push(e);seen.add(id)}
  for(const id of[...G.emap.keys()])if(!seen.has(id))G.emap.delete(id);
  G.enemies=out;
  G.pets=(Array.isArray(s.ps)?s.ps:[]).map(a=>{const p=G.petList.find(q=>q.id===a[0]);if(!p||p.owner<0)return null;let o=G.pets.find(q=>q.p.id===p.id);if(!o)o={x:num(a[1]),y:num(a[2]),bob:0};o.p=p;o.tx=num(a[1]);o.ty=num(a[2]);o.face=num(a[3]);o.ex=!!a[4];return o}).filter(Boolean);
  G.structs=(Array.isArray(s.ss)?s.ss:[]).map(a=>({kind:['wall','turret','golem'].includes(a[0])?a[0]:'wall',x:num(a[1]),y:num(a[2]),a:num(a[3]),face:num(a[4]),flash:a[5]?.1:0,life:num(a[6])<0?undefined:num(a[6]),hp:num(a[7]),maxHp:num(a[8],1)||1,r:num(a[9],15),sock:num(a[10])<0?undefined:num(a[10])}));
  G.drops=(Array.isArray(s.ds)?s.ds:[]).filter(a=>MAT[a[0]]).map(a=>({k:a[0],x:num(a[1]),y:num(a[2]),life:num(a[3]),ph:(num(a[1])+num(a[2]))%6}));
- G.zones=(Array.isArray(s.zs)?s.zs:[]).map(a=>({kind:a[0]==='tornado'?'tornado':'fire',x:num(a[1]),y:num(a[2]),r:num(a[3],20),life:num(a[4]),max:num(a[5],1)||1,vx:num(a[6]),vy:num(a[7])}));
+ G.fields=(Array.isArray(s.fs)?s.fs:[]).filter(a=>ELS[a[0]]).map(a=>({el:ELS[a[0]],x:num(a[1]),y:num(a[2]),r:clamp(num(a[3],100),10,300),life:num(a[4]),max:num(a[5],1)||1}));G.combos=num(s.cb)|0;
+ G.zones=(Array.isArray(s.zs)?s.zs:[]).map(a=>({kind:ZONE_KINDS.includes(a[0])?a[0]:'fire',x:num(a[1]),y:num(a[2]),r:num(a[3],20),life:num(a[4]),max:num(a[5],1)||1,vx:num(a[6]),vy:num(a[7])}));
  G.bullets=(Array.isArray(s.bs)?s.bs:[]).map(a=>({x:num(a[0]),y:num(a[1]),vx:num(a[2]),vy:num(a[3]),r:clamp(num(a[4],3),1,10),col:safeCol(a[5]),flame:!!a[6],life:num(a[7])}));
  for(const v of(Array.isArray(s.ev)?s.ev:[]).slice(0,80)){if(!Array.isArray(v))continue;
   if(v[0]==='t')text(num(v[1]),num(v[2]),String(v[3]).slice(0,40),safeCol(v[4]));
   else if(v[0]==='r')ring(num(v[1]),num(v[2]),clamp(num(v[3]),0,300),safeCol(v[4]));
   else if(v[0]==='b')burst(num(v[1]),num(v[2]),safeCol(v[3]),clamp(num(v[4])|0,0,50));
+  else if(v[0]==='c'){const C=COMBO_LIST.find(q=>q.id===v[1]);if(C&&!save.combos.includes(C.id)){save.combos.push(C.id);persist()}}
   else if(v[0]==='n')G.banner={text:String(v[1]).slice(0,30),t:clamp(num(v[2],2),0,4)}}
  G.prepMsg=String(s.pm||'').slice(0,200);G.lastNote=String(s.note||'').slice(0,120);
  const E=s.end;G.end=E&&typeof E==='object'?{win:!!E.win,st:clamp(num(E.st)|0,0,3),kills:num(E.kills)|0,pct:clamp(num(E.pct)|0,0,100),pet:PETS[E.pet]?E.pet:null,ch:clamp(num(E.ch)|0,0,CH.length-1),w:num(E.w)|0}:null;
