@@ -299,6 +299,8 @@ const PET_KEYS=Object.keys(PETS).filter(k=>!PETS[k].hy);
 const FUSE_PET={'eagle+fox':'phoenix','bunny+fox':'phoenix','dog+eagle':'griffin','eagle+turtle':'griffin','dog+fox':'moonwolf','bunny+dog':'moonwolf','dog+turtle':'hyunmu','fox+turtle':'hyunmu','bunny+turtle':'cloudsheep','bunny+eagle':'cloudsheep'};
 const fuseResult=(a,b)=>a&&b&&a!==b&&!PETS[a].hy&&!PETS[b].hy?FUSE_PET[[a,b].sort().join('+')]:null;
 const pb=(p,f)=>!!(p&&PETS[p.p.t]&&PETS[p.p.t].bf.includes(f));
+/* 밸런스 (오픈 월드 전용): 적 속도·막별 강화·보스 체력·경험치·등불 점화 시간 */
+const BAL={spd:1.55,act:[1,1.1,1.2],boss:4,xp:.55,light:95,miss:.55,weak:1.4,horde:10,lvHp:.12,lvDmg:.06};
 const EN={
  walker:{name:'떠돌이 망령',hp:40,spd:38,r:12,dmg:10,color:'#7a9a5a'},
  runner:{name:'날쌘 망령',hp:22,spd:88,r:10,dmg:6,color:'#a3b86b'},
@@ -413,9 +415,9 @@ function openSpawnPos(){
  for(let k=0;k<12;k++){const a=rnd(0,TAU),d=c===G.base?rnd(950,1300):rnd(560,760),x=clamp(c.x+Math.cos(a)*d,30,W-30),y=clamp(c.y+Math.sin(a)*d,30,H-30);if(nearestLight({x,y})>430)return{x,y}}
  return{x:rnd(30,W-30),y:30};
 }
-function beaconHorde(t){
- banner('등불이 깨어나며 망령을 부른다! 버텨라',2.2);G.shake=Math.max(G.shake,6);
- const n=7+G.wave*3,mix=CH[G.ch].mix.filter(([q])=>q!=='brute'||G.wave>=2),tot=mix.reduce((s,m)=>s+m[1],0);
+function beaconHorde(t,second){
+ banner(second?'두 번째 무리가 몰려온다! 등불을 지켜라':'등불이 깨어나며 망령을 부른다! 버텨라',2.2);G.shake=Math.max(G.shake,6);
+ const n=Math.round((BAL.horde+G.wave*4+G.torches.filter(q=>q.on&&q.beacon).length*3)*(second?.7:1)),mix=CH[G.ch].mix.filter(([q])=>q!=='brute'||G.wave>=2),tot=mix.reduce((s,m)=>s+m[1],0);
  for(let i=0;i<n;i++){const a=rnd(0,TAU),d=rnd(480,680);let r=Math.random()*tot;for(const[q,wt]of mix){if((r-=wt)<0){spawnEnemy(q,clamp(t.x+Math.cos(a)*d,20,W-20),clamp(t.y+Math.sin(a)*d,20,H-20)).hunt=1;break}}}
 }
 function markExp(){
@@ -454,10 +456,10 @@ function upSurv(dt){if(!G.surv||!G.surv.length)return;const live=G.heroes.filter
 function startRitual(){const M=G.map,soothe=save.vil.st.c2!=='drive';G.dream={x:M.src.x,y:M.src.y,calm:0,soothe};G.calm=0;
  G.plates=[0,1,2,3].map(k=>{const a=k/4*TAU+TAU/8;return{x:clamp(M.src.x+Math.cos(a)*190,40,W-40),y:clamp(M.src.y+Math.sin(a)*190,40,H-40),r:38,on:false}});G.echoT=2;
  banner(soothe?'잠든 다섯 번째 정령… 네 등불 자리에 서서 달래요':'잠든 다섯 번째 정령… 네 등불 자리에 서서 다시 재워요',3.2);bark('dream');G.pv++}
-function upRitual(dt){const D=G.dream;if(!D||G.calm)return;for(const p of G.plates)p.on=G.heroes.some(h=>!h.down&&dist(h,p)<p.r);const n=G.plates.filter(p=>p.on).length;
+function upRitual(dt){const D=G.dream;if(D&&G.calm&&G.winT>0){G.winT-=dt;if(G.winT<=0&&G.phase==='wave')win();return}if(!D||G.calm)return;for(const p of G.plates)p.on=G.heroes.some(h=>!h.down&&dist(h,p)<p.r);const n=G.plates.filter(p=>p.on).length;
  D.calm=clamp(D.calm+dt*(n/4)/14-(n?0:dt*.01),0,1);G.bossHint=(D.soothe?'달래는 중 ':'재우는 중 ')+Math.floor(D.calm*100)+'% · 등불 자리 '+n+'/4';
  G.echoT-=dt;if(G.echoT<=0){G.echoT=Math.max(1.6,3.4-D.calm*1.8);const a=rnd(0,TAU);for(let k=0;k<2+Math.floor(D.calm*3);k++){const e=spawnEnemy(Math.random()<.35?'runner':'walker',clamp(D.x+Math.cos(a+k*.3)*rnd(560,700),30,W-30),clamp(D.y+Math.sin(a+k*.3)*rnd(560,700),30,H-30));e.hunt=1}}
- if(D.calm>=1){G.calm=1;G.plates=[];for(const e of G.enemies)if(!e.dead){e.dead=true;burst(e.x,e.y,'#ffe9b0',8)}G.fogs=[];ring(D.x,D.y,160,'#ffe9b0');burst(D.x,D.y,'#ffe9b0',60);G.shake=10;G.hs=.3;banner(D.soothe?'정령이 눈을 떴다':'정령이 평온하게 잠들었다',3);bark('wake');setTimeout(()=>{if(G&&G.dream&&G.phase==='wave')win()},5200)}}
+ if(D.calm>=1){G.calm=1;G.plates=[];for(const e of G.enemies)if(!e.dead){e.dead=true;burst(e.x,e.y,'#ffe9b0',8)}G.fogs=[];ring(D.x,D.y,160,'#ffe9b0');burst(D.x,D.y,'#ffe9b0',60);G.shake=10;G.hs=.3;banner(D.soothe?'정령이 눈을 떴다':'정령이 평온하게 잠들었다',3);bark('wake');G.winT=5.2}}
 function upOpen(dt){
  const M=G.map;
  for(const h of G.heroes)if(!h.down&&nearestLight(h)<230)h.hp=Math.min(h.maxHp,h.hp+4*dt);
@@ -675,8 +677,8 @@ function startWave(){
 }
 function spawnEnemy(t,x,y){
  if(x===undefined){const s=Math.floor(Math.random()*4);x=s===0?-20:s===1?W+20:rnd(0,W);y=s<2?rnd(0,H):s===2?-20:H+20}
- const d=EN[t],m=(1+.35*G.ch)*(1+.09*(G.wave-1));
- const e={id:++G.eid,t,d,x,y,hp:d.hp*m,maxHp:d.hp*m,r:d.r,spd:d.spd*rnd(.9,1.1),cd:rnd(0,.5),slow:0,burn:0,burnD:0,flash:0,ph:Math.random()*TAU,face:0,lunge:0,dmgM:1+.2*G.ch,st:4,st2:3,st3:6,charge:0};
+ const d=EN[t],al=G.open?G.heroes.reduce((a,h)=>a+(h.lv||1),0)/Math.max(1,G.heroes.length)-1:0,ab=G.open?BAL.act[(G.act||1)-1]||1:1,m=(1+BAL.lvHp*al)*(1+.35*G.ch)*(1+.09*(G.wave-1))*ab*(t==='boss'&&G.open?BAL.boss:1);
+ const e={id:++G.eid,t,d,x,y,hp:d.hp*m,maxHp:d.hp*m,r:d.r,spd:d.spd*rnd(.9,1.1)*(G.open?BAL.spd:1),cd:rnd(0,.5),slow:0,burn:0,burnD:0,flash:0,ph:Math.random()*TAU,face:0,lunge:0,dmgM:(1+.2*G.ch)*ab*(1+BAL.lvDmg*al),st:4,st2:3,st3:6,charge:0};
  G.enemies.push(e);
  if(t==='boss'){banner(CH[G.ch].boss+' 등장!',2.4);text(W/2,H/2-150,BOSS_TIP[G.ch],'#ffe27a')}
  return e;
@@ -740,7 +742,7 @@ function hurt(t,a){
  }
  t.hp-=a;t.flash=.1;
 }
-function bossMult(e){if(e.weak>0)return 2.5;if(G.ch===2)return G.enemies.some(q=>q.t==='heart'&&!q.dead)?.08:.6;return .22}
+function bossMult(e){if(e.weak>0)return G.open?BAL.weak:2.5;if(G.ch===2)return G.enemies.some(q=>q.t==='heart'&&!q.dead)?.08:.6;return .22}
 function hitEnemy(e,a,o){
  if(e.dead)return;if(e.t==='boss')a*=bossMult(e);e.hp-=a;e.flash=.07;
  if(o){if(o.slow)e.slow=Math.max(e.slow,o.slow);if(o.burn){e.burn=2;e.burnD=Math.max(e.burnD,o.burn)}if(o.push&&!heavy(e)){e.x+=o.push.x;e.y+=o.push.y}}
@@ -825,7 +827,7 @@ function upHero(h,dt){
 
 /* champion kit: Q signature (combo caster) · R utility (Lv 2) · F ultimate (Lv 4) · in-run XP shared by nearby heroes */
 function gainXp(h,v){
- if(isClient()||h.lv>=LV_MAX)return;h.xp+=v;
+ if(isClient()||h.lv>=LV_MAX)return;h.xp+=v*(G.open?BAL.xp:1);
  const l0=h.lv;while(h.lv<LV_MAX&&h.xp>=xpNeed(h.lv)){h.xp-=xpNeed(h.lv);h.lv++;h.maxHp=Math.round(h.maxHp*1.05);if(!h.down)h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.3)}
  if(h.lv>l0){ring(h.x,h.y,46,'#ffe27a');const uF=l0<LV_F&&h.lv>=LV_F,uR=l0<LV_R&&h.lv>=LV_R;text(h.x,h.y-40,'Lv '+h.lv+(uF?' · 궁극기 해금!':uR?' · '+h.c.s2+' 해금':''),'#ffe27a');if(uF&&G.slotCtrl[h.i]!=='ai')banner(HERO_NAME[h.i]+' 궁극기 '+h.c.ult+' 해금!',1.8)}
  if(h.lv>=LV_MAX)h.xp=0;
@@ -1055,8 +1057,7 @@ function upEnemy(e,dt){
  if(e.t==='boss'){bossAI(e,dt);if(e.stun>0)return;if(e.wind>0){e.face=Math.atan2(tg.y-e.y,tg.x-e.x);return}}
  const reach=d.ranged||e.r+6;
  if(td>reach){const a=Math.atan2(tg.y-e.y,tg.x-e.x),sp=e.spd*(e.slowKT>0?e.slowK:e.slow>0?.5:1)*(e.charge>0?3.2:1)*((e.fogB=(e.fogB||0)-dt)>0?1.35:1);e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;e.face=a}
- else if(e.blind>0){e.face+=dt*3}
- else{e.face=Math.atan2(tg.y-e.y,tg.x-e.x);e.cd-=dt;if(e.cd<=0){e.cd=d.ranged?1.6:1;
+ else{e.face=Math.atan2(tg.y-e.y,tg.x-e.x)+(e.blind>0?Math.sin(G.t*9)*.6:0);e.cd-=dt;if(e.cd<=0){e.cd=d.ranged?1.6:1;if(e.blind>0&&Math.random()<BAL.miss){text(e.x,e.y-20,'빗나감','#d8d0b8');return}
   if(d.boom){boom(e.x,e.y,d.boom,d.dmg*e.dmgM,'e');e.dead=true;return}
   if(d.ranged)shot(e.x,e.y,e.face,260,d.dmg*e.dmgM,{team:'e',col:'#b6ff5c',life:1.2,r:5});
   else{hurt(tg,d.dmg*e.dmgM);e.lunge=.15}}}
@@ -1073,7 +1074,7 @@ function bossAI(e,dt){
  if(e.stun>0)return;
  e.st-=dt;e.st2-=dt;e.st3-=dt;if(e.charge>0)e.charge-=dt;
  if(e.st<=0){e.st=7;for(let k=0;k<3+G.ch;k++)spawnEnemy(G.ch>=1&&k%2?'runner':'walker',clamp(e.x+rnd(-60,60),0,W),clamp(e.y+rnd(-60,60),0,H));text(e.x,e.y-50,'소환!','#d6ff9e')}
- if(G.ch>=1&&e.st2<=0){e.st2=5;for(let k=0;k<12;k++)shot(e.x,e.y,k/12*TAU+G.t,220,14*e.dmgM,{team:'e',col:'#c6ff6a',life:2,r:6})}
+ if((G.ch>=1||G.open)&&e.st2<=0){e.st2=G.ch>=1?5:6;for(let k=0;k<12;k++)shot(e.x,e.y,k/12*TAU+G.t,220,14*e.dmgM,{team:'e',col:'#c6ff6a',life:2,r:6})}
  if(G.ch>=2&&e.st3<=0&&!(e.wind>0)){e.st3=9;e.wind=.9;text(e.x,e.y-50,'돌진 준비!','#ff8a8a')}
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.wind=0;e.charge=1.2;G.shake=Math.max(G.shake,6)}}
  e.tel2=G.ch>=1&&e.st2>0&&e.st2<.7?1:0;
@@ -1174,7 +1175,7 @@ function upRules(dt){
   if(t.on){if(t.hp<=0){t.on=false;t.prog=0;text(t.x,t.y-30,'횃불이 꺼졌다!','#ffb347');continue}for(const e of G.enemies)if(!e.dead&&!heavy(e)&&Math.hypot(e.x-t.x,e.y-t.y)<95)hitEnemy(e,9*dt);continue}
   if(!G.night&&!t.beacon)continue;
   const near=G.heroes.filter(h=>!h.down&&Math.hypot(h.x-t.x,h.y-t.y)<(t.beacon?110:46));
-  if(t.beacon){if(near.length&&!t.horde){t.horde=1;beaconHorde(t)}if(near.length)t.prog+=dt*(Math.min(3,near.length)+(near.some(h=>h.c.id==='fire')?1:0))/40*(G.wick||1);else t.prog=Math.max(0,t.prog-dt*.03)}
+  if(t.beacon){if(near.length&&!t.horde){t.horde=1;beaconHorde(t)}if(t.prog>=.5&&t.horde===1){t.horde=2;beaconHorde(t,1)}if(near.length)t.prog+=dt*(Math.min(3,near.length)+(near.some(h=>h.c.id==='fire')?1:0))/BAL.light*(G.wick||1);else t.prog=Math.max(0,t.prog-dt*.03)}
   else if(near.some(h=>h.c.id==='fire'))t.prog=1;else if(near.length)t.prog+=dt*(near.length>=2?3:1)/2.4;else t.prog=Math.max(0,t.prog-dt*.2);
   if(t.prog>=1){t.on=true;t.hp=t.maxHp;ring(t.x,t.y,t.beacon?140:60,'#ffcf6b');text(t.x,t.y-30,t.beacon?'정령 등불 점화! 거점 확보':'횃불 점화!','#ffcf6b')}
  }
