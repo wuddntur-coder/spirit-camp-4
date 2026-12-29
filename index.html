@@ -1709,50 +1709,67 @@ const R3={ok:false,renderer:null,scene:null,camera:null,world:null,mat:{},geo:{}
  /* small builder shared by pet / boss / lantern models (+X is forward) */
  mk(par,geo,col,sx,sy,sz,x,y,z,out=true){const m=new THREE.Mesh(this.geo[geo],typeof col==='string'?this.mat3(col):col);m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.castShadow=!m.material.isMeshBasicMaterial;if(out)this.ol(m,.1);par.add(m);return m},
  basic(c,o){const k='b'+c+(o||'');this.bm=this.bm||{};return this.bm[k]||(this.bm[k]=o?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}):new THREE.MeshBasicMaterial({color:c}))},
- petModel(t){const T=THREE,g=new T.Group(),rig=new T.Group();g.add(rig);this.world.add(g);const U={rig,legs:[],wings:[],tail:null,t,wt:0,mv:0};const M=(...a)=>this.mk(rig,...a),eye=this.mat.eye||(this.mat.eye=new T.MeshBasicMaterial({color:'#1a1410'}));this.mat.blob=this.mat.blob||new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.32,depthWrite:false});
+ petModel(t){const T=THREE,g=new T.Group(),rig=new T.Group();g.add(rig);this.world.add(g);const U={rig,legs:[],wings:[],tail:null,t,wt:0,mv:0};const M=(...a)=>this.mk(rig,...a),B=c=>this.basic(c),eye=this.mat.eye||(this.mat.eye=new T.MeshBasicMaterial({color:'#1a1410'}));this.mat.blob=this.mat.blob||new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.32,depthWrite:false});
   const leg=(x,z,col,len=5,w=2.2)=>{const p=new T.Group();p.position.set(x,len+1,z);rig.add(p);this.mk(p,'caps',col,w,len*.55,w,0,-len*.55,0);U.legs.push(p)};
-  const wing=(col,y,sp=1,x=0)=>{for(const z of[-1,1]){const p=new T.Group();p.position.set(x,y,z*5*sp);rig.add(p);this.mk(p,'box',col,10*sp,1.4,15*sp,-1,0,z*7.5*sp);U.wings.push([p,z])}};
   const tail=(x,y,rz)=>{const p=new T.Group();p.position.set(x,y,0);p.rotation.z=rz;rig.add(p);U.tail=p;return p};
-  const eyes=(x,y,z,s=1)=>{this.mk(rig,'sphere',eye,1.1*s,1.5*s,1.1*s,x,y,z,false);this.mk(rig,'sphere',eye,1.1*s,1.5*s,1.1*s,x,y,-z,false)};
-  if(t==='eagle'||t==='phoenix'){const P=t==='eagle'?{b:'#8a5a32',h:'#f4efe4',w:'#6e4526'}:{b:'#ff6a2a',h:'#ffb04a',w:'#ff8a3d'};
-   M('sphere',P.b,9,8,8,0,15,0);M('sphere',P.h,5.6,5.6,5.6,8,21,0);M('cone','#f0b030',1.7,3.4,1.7,13.4,20.4,0).rotation.z=-Math.PI/2;eyes(11.6,22.5,2.6,.8);wing(P.w,16,1);leg(1,-2.6,'#e0a030',4,1.4);leg(1,2.6,'#e0a030',4,1.4);
-   const tl=tail(-8,14,.3);this.mk(tl,'box',P.w,8,1.2,6,-4,0,0);
-   if(t==='phoenix'){const fl=this.basic('#ffb347');for(let k=0;k<3;k++){const c=this.mk(tl,'cone',fl,1.3,3.6,1.3,-7-k*1.5,(k-1)*1.5,(k-1)*2.4,false);c.rotation.z=Math.PI/2+.3}for(let k=0;k<3;k++)this.mk(rig,'cone',fl,1.2,4.5,1.2,6-k*2.4,27+(k===1?1:0),0,false).rotation.z=.5;U.glow=this.mk(rig,'sphere',this.basic('#ff8a3d',.12),14,12,12,0,17,0,false)}}
-  else if(t==='griffin'){M('caps','#c9a05a',5.5,7,5.5,0,12,0).rotation.z=Math.PI/2;M('sphere','#f4efe4',5.6,5.6,5.6,10,20,0);M('cone','#f0b030',1.7,3.4,1.7,15.4,19.4,0).rotation.z=-Math.PI/2;eyes(13.4,21.5,2.6,.8);wing('#8a6a3e',17,1.15,2);
-   leg(6,-3.5,'#8a6a3e');leg(6,3.5,'#8a6a3e');leg(-6,-3.5,'#c9a05a');leg(-6,3.5,'#c9a05a');const tl=tail(-10,13,.9);this.mk(tl,'cyl','#c9a05a',1,9,1,0,4.5,0);this.mk(tl,'sphere','#6e4526',2.4,3,2.4,0,9.5,0)}
-  else if(t==='dog'||t==='moonwolf'){const W=t==='moonwolf',c=W?'#9fb0d8':'#c98b52',d=W?'#5f6f98':'#8a5a32';
-   M('caps',c,5,7,5,0,11,0).rotation.z=Math.PI/2;M('sphere',c,5.6,5.4,5.4,9,16,0);M('box',W?'#dde6f8':'#e8c49a',4.4,3,3.6,13.4,14.6,0);this.mk(rig,'sphere',eye,1,1,1,15.8,15.8,0,false);eyes(12.4,17.8,2.4,.85);
-   if(W){for(const z of[-1,1])M('cone',d,1.8,4.6,1.8,8,22,z*3);this.mk(rig,'sphere',this.basic('#e8f4ff'),1.4,1.4,1.4,12.6,19.6,0,false)}else for(const z of[-1,1]){const e=M('box',d,2,5,3.2,7.6,18.5,z*4.4);e.rotation.x=z*.35}
-   leg(6,-3,d);leg(6,3,d);leg(-6,-3,d);leg(-6,3,d);const tl=tail(-9,13,W?1.25:.8);if(W)this.mk(tl,'cone',c,1.8,4.2,1.8,0,4,0);else this.mk(tl,'cyl',c,1.1,7,1.1,0,3.5,0)}
-  else if(t==='turtle'||t==='hyunmu'){const H=t==='hyunmu',sh=H?'#4a6a52':'#4f9a6a',sk=H?'#3f6b4a':'#8fd6a8';
-   M('sphere',sh,10*(H?1.2:1),6*(H?1.2:1),9*(H?1.2:1),0,8,0);M('cyl','#3a5a42',10.4*(H?1.2:1),1.6,9.4*(H?1.2:1),0,5,0,false);M('sphere',sk,3.8,3.4,3.6,11*(H?1.15:1),7,0);eyes(13.8*(H?1.1:1),8,1.6,.7);
-   leg(5,-6,sk,3,2.6);leg(5,6,sk,3,2.6);leg(-5,-6,sk,3,2.6);leg(-5,6,sk,3,2.6);
-   if(H){for(let k=0;k<5;k++){const a=k*1.25;M('cone','#8a7350',2.6,6,2.6,Math.cos(a)*5,15+(k%2),Math.sin(a)*5)}for(let k=0;k<3;k++)this.mk(rig,'sphere',this.basic('#ff8a3d'),1.4,1.4,1.4,-3+k*3,9.6,(k-1)*9.5,false);const tl=tail(-11,6,.2);this.mk(tl,'caps',sk,1.6,5,1.6,-3,0,0).rotation.z=Math.PI/2}}
-  else if(t==='fox'){M('caps','#ff8a3d',4.6,6,4.6,0,11,0).rotation.z=Math.PI/2;M('sphere','#ff8a3d',5.2,5,5,8,16,0);M('cone','#fff2e0',2.2,4,2.2,12.6,15.2,0).rotation.z=-Math.PI/2;eyes(11,17.4,2.2,.8);for(const z of[-1,1])M('cone','#ff8a3d',1.7,4.4,1.7,7,22,z*2.8);
-   for(const z of[-1,1]){leg(5,z*2.8,'#5a2a14');leg(-5,z*2.8,'#5a2a14')}const tl=tail(-9,13,1.9);this.mk(tl,'cone','#ff8a3d',4,12,4,0,6,0);this.mk(tl,'sphere','#fff2e0',2.6,3,2.6,0,12.5,0);U.glow=this.mk(rig,'sphere',this.basic('#ff9a3d',.18),16,14,14,0,12,0,false)}
-  else if(t==='bunny'){M('sphere','#f4f0ea',7,6.4,7,0,8,0);M('sphere','#f4f0ea',5,5,5,6,13.5,0);eyes(10,14.5,2.2,.8);this.mk(rig,'sphere',this.basic('#ff9fb0'),.9,.8,.9,11,13,0,false);
-   for(const z of[-1,1]){const e=M('caps','#f4f0ea',1.6,5,1.2,4,22,z*2.2);e.rotation.x=z*.15}M('sphere','#ffffff',2.6,2.6,2.6,-7,9,0);leg(3,-3,'#e8e0d6',2.5,2);leg(3,3,'#e8e0d6',2.5,2)}
+  const eyes=(x,y,z,s=1)=>{this.mk(rig,'sphere',eye,1.1*s,1.6*s,1.1*s,x,y,z,false);this.mk(rig,'sphere',eye,1.1*s,1.6*s,1.1*s,x,y,-z,false);this.mk(rig,'sphere',B('#ffffff'),.45*s,.6*s,.45*s,x+.7*s,y+.7*s,z,false);this.mk(rig,'sphere',B('#ffffff'),.45*s,.6*s,.45*s,x+.7*s,y+.7*s,-z,false)};
+  const kite=(P,y,sp=1)=>{for(const z of[-1,1]){const p=new T.Group();p.position.set(0,y,z*4*sp);rig.add(p);this.mk(p,'box',P.b,11*sp,1,15*sp,-1,0,z*7.5*sp);this.mk(p,'box',P.f,1.2,1.6,16*sp,3,.4,z*8*sp);this.mk(p,'box',P.f,10*sp,1.6,1.2,-1,.4,z*14.5*sp);this.mk(p,'sphere',B(P.c),1.6,1.6,1.6,-5*sp,.8,z*12*sp,false);U.wings.push([p,z])}};
+  if(t==='eagle'||t==='phoenix'||t==='griffin'){/* 연등 매: 종이 연 같은 등불 새 */const P=t==='phoenix'?{b:'#ffb04a',f:'#a8321a',c:'#fff0b0',r:'#ff6a2a'}:t==='griffin'?{b:'#e8d2a0',f:'#7a5634',c:'#ffe08a',r:'#c9a05a'}:{b:'#efe3c6',f:'#6e4526',c:'#ffcf6b',r:'#d9643a'};
+   if(t==='griffin'){M('caps','#c9a05a',5.5,7,5.5,0,12,0).rotation.z=Math.PI/2;leg(6,-3.5,'#7a5634');leg(6,3.5,'#7a5634');leg(-6,-3.5,'#c9a05a');leg(-6,3.5,'#c9a05a')}
+   else{const bd=M('box',P.b,8,4.6,8,0,15,0);bd.rotation.y=Math.PI/4;leg(1,-2.4,P.f,3.4,1.3);leg(1,2.4,P.f,3.4,1.3)}
+   M('box',P.f,15,1.4,1.4,0,18,0);M('sphere',B(P.c),3,3,3,0,18.5,0,false);M('sphere',P.b,5,4.6,4.6,9,19,0);M('box','#f0b030',2.6,1.6,1.8,13.4,18.4,0);eyes(11.4,20.2,2.2,.75);
+   kite(P,16,t==='griffin'?1.15:1);const tl=tail(-7,15,.15);for(const z of[-1,1]){this.mk(tl,'box',P.r,14,.8,2,-7,0,z*2.4);this.mk(tl,'box',P.r,3,1.2,3.2,-14,0,z*2.4)}
+   if(t==='phoenix'){for(let k=0;k<3;k++)this.mk(tl,'sphere',B(['#ff6a2a','#ffb04a','#fff0b0'][k]),3.4-k*.8,3-k*.7,3.4-k*.8,-4-k*4,1.5,0,false);U.glow=this.mk(rig,'sphere',this.basic('#ff8a3d',.12),14,12,12,0,17,0,false)}
+   if(t==='griffin')this.mk(tl,'sphere',B('#ffe08a'),2.4,2.4,2.4,-14,0,0,false)}
+  else if(t==='dog'||t==='moonwolf'){/* 방울 강아지 · 달늑대 */const W=t==='moonwolf',c=W?'#b8c6ea':'#e0a060',d=W?'#5f6f98':'#8a5a32';
+   M('sphere',c,8,7,7,0,11,0);M('sphere',c,6,5.6,5.6,8,15.5,0);M('sphere',W?'#eef3ff':'#f4dcb4',3,2.4,3,12.4,13.8,0);this.mk(rig,'sphere',eye,1,1,1,15.2,14.2,0,false);eyes(11,17,2.6,.85);
+   if(W){for(const z of[-1,1]){const e=M('box',B('#e8f4ff'),2,6,2,7,21,z*3);e.rotation.set(z*.2,Math.PI/4,0)}const cr=M('torus',B('#e8f4ff'),5,5,3,-2,18,0,false);cr.rotation.y=Math.PI/2}
+   else for(const z of[-1,1]){const e=M('box',d,2,6,4,6,17,z*5.2);e.rotation.x=z*.5}
+   const col=M('torus',W?'#5f6f98':'#7a3b2a',5.2,5.2,3,5,13,0,false);col.rotation.y=Math.PI/2;M('sphere',B(W?'#cfe6ff':'#ffcf6b'),2,2,2,7,9.6,0,false);
+   leg(5,-3,d,4);leg(5,3,d,4);leg(-5,-3,d,4);leg(-5,3,d,4);const tl=tail(-8,14,.6);this.mk(tl,'torus',c,3,3,3.4,0,3,0)}
+  else if(t==='turtle'||t==='hyunmu'){/* 등잔 거북 · 용암 현무 */const H=t==='hyunmu',sh=H?'#4a4440':'#4f9a6a',sk=H?'#6e6558':'#8fd6a8',gl=H?'#ff7a3a':'#d7ffb0',k2=H?1.2:1;
+   M('disc',H?'#2e2a28':'#3a5a42',10*k2,1,9*k2,0,4,0);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;M('cyl',H?'#2e2a28':'#3a5a42',.9,8,.9,Math.cos(a)*8*k2,8.5,Math.sin(a)*7*k2)}
+   this.mk(rig,'sphere',B(gl),5*k2,4*k2,5*k2,0,8.5,0,false);M('sphere',sh,9.6*k2,4*k2,8.6*k2,0,13,0);M('sphere',B(gl),1.8,1.8,1.8,0,17*k2,0,false);
+   M('sphere',sk,3.8,3.4,3.6,11*k2,7,0);eyes(13.4*k2,8,1.6,.7);leg(5,-6,sk,3,2.6);leg(5,6,sk,3,2.6);leg(-5,-6,sk,3,2.6);leg(-5,6,sk,3,2.6);
+   if(H){for(let k=0;k<4;k++){const c=M('box',B('#ff8a3d'),2.4,6,2.4,Math.cos(k*1.6)*5,17,Math.sin(k*1.6)*5);c.rotation.set(.3,Math.PI/4,(k-1.5)*.3)}}
+   const tl=tail(-11,6,.2);this.mk(tl,'caps',sk,1.6,4,1.6,-3,0,0).rotation.z=Math.PI/2}
+  else if(t==='fox'){/* 여우불: 꼬리가 불꽃 */M('caps','#ff8a3d',4.2,6,4.2,0,10,0).rotation.z=Math.PI/2;M('sphere','#ff8a3d',5,4.8,4.8,8,15,0);M('sphere','#fff2e0',3,2.4,3,11.4,13.6,0);this.mk(rig,'sphere',eye,.9,.9,.9,14,14,0,false);eyes(10.6,16.6,2.2,.8);for(const z of[-1,1])M('cone','#ff8a3d',1.7,4,1.7,7,21,z*2.8);
+   for(const z of[-1,1]){leg(5,z*2.8,'#5a2a14');leg(-5,z*2.8,'#5a2a14')}const tl=tail(-8,12,1.2);this.mk(tl,'sphere',B('#ff6a2a'),4.6,5,4.6,0,5,0,false);this.mk(tl,'sphere',B('#ffb04a'),3.4,4,3.4,0,10,0,false);this.mk(tl,'sphere',B('#fff0b0'),2,2.6,2,0,14,0,false);U.glow=this.mk(rig,'sphere',this.basic('#ff9a3d',.18),16,14,14,0,12,0,false)}
+  else if(t==='bunny'){/* 솜등 토끼: 귀 끝에 등불 */M('sphere','#f4f0ea',7,6.4,7,0,8,0);M('sphere','#f4f0ea',5,5,5,6,13.5,0);eyes(9.8,14.5,2.2,.8);this.mk(rig,'sphere',B('#ff9fb0'),.9,.8,.9,11,13,0,false);
+   for(const z of[-1,1]){const e=M('caps','#f4f0ea',1.6,5,1.2,4,22,z*2.4);e.rotation.x=z*.2;this.mk(rig,'sphere',B('#ffe08a'),1.8,1.8,1.8,4,28.5,z*3.6,false)}this.mk(rig,'sphere',B('#fff6d0'),2.8,2.8,2.8,-7,9,0,false);leg(3,-3,'#e8e0d6',2.5,2);leg(3,3,'#e8e0d6',2.5,2)}
   else if(t==='cloudsheep'){for(const [x,y,z,r] of[[0,11,0,7],[-4,12,4,5],[-4,12,-4,5],[4,13,4,5],[4,13,-4,5],[0,16,0,5.5],[-7,11,0,4.5]])M('sphere','#eef3ff',r,r*.9,r,x,y,z);
-   M('sphere','#3a3030',4,4.2,3.8,9,12,0);eyes(12.4,13,1.8,.7);for(const z of[-1,1])M('box','#3a3030',3.4,1.4,1.6,8,15,z*4.5);for(const z of[-1,1]){leg(4,z*3,'#3a3030',4,1.8);leg(-4,z*3,'#3a3030',4,1.8)}}
+   M('sphere','#3a3030',4,4.2,3.8,9,12,0);eyes(12.4,13,1.8,.7);for(const z of[-1,1])M('box','#3a3030',3.4,1.4,1.6,8,15,z*4.5);this.mk(rig,'sphere',B('#ffe08a'),2,2,2,8,8,0,false);for(const z of[-1,1]){leg(4,z*3,'#3a3030',4,1.8);leg(-4,z*3,'#3a3030',4,1.8)}}
   const vest=new T.Mesh(this.geo.torus,this.mat3('#ffcf6b'));vest.rotation.y=Math.PI/2;vest.scale.set(7,7,9);vest.position.set(0,12,0);rig.add(vest);U.vest=vest;
   const sh=new T.Mesh(this.geo.disc,this.mat.blob);sh.scale.set(10,1,8);sh.position.y=.2;g.add(sh);U.sh=sh;
   g.userData=U;return g},
- bossModel(kind){const T=THREE,g=new T.Group(),rig=new T.Group();g.add(rig);this.world.add(g);const U={rig,kind,arms:[],legs:[],weak:[],armor:[],flash:[]};const M=(par,...a)=>{const m=this.mk(par,...a);if(m.material!==this.olMat&&!m.material.isMeshBasicMaterial)U.flash.push(m);return m};
+ bossModel(kind){const T=THREE,g=new T.Group(),rig=new T.Group();g.add(rig);this.world.add(g);const U={rig,kind,arms:[],legs:[],weak:[],armor:[],flash:[]};const M=(par,...a)=>{const m=this.mk(par,...a);if(m.material!==this.olMat&&!m.material.isMeshBasicMaterial)U.flash.push(m);return m},B=c=>this.basic(c);
   const limb=(par,x,y,z,col,w,len,arr,rz=0)=>{const p=new T.Group();p.position.set(x,y,z);p.rotation.z=rz;par.add(p);M(p,'caps',col,w,len*.55,w,0,-len*.55,0);M(p,'sphere',col,w*1.3,w*1.2,w*1.3,0,-len*1.15,0);arr.push(p);return p};
-  if(kind==='giant'||kind==='iron'){const I=kind==='iron',skin=I?'#59624f':'#5b6b45',dk=I?'#3c4438':'#45543a';
-   M(rig,'sphere',skin,30,28,27,0,36,0);M(rig,'sphere',skin,27,22,25,6,60,0);M(rig,'sphere','#8d986b',11,10,11,26,70,0);
-   const ey=this.basic('#ff5a3d');this.mk(rig,'sphere',ey,1.8,1.8,1.8,36,72,-4,false);this.mk(rig,'sphere',ey,1.8,1.8,1.8,36,72,4,false);this.mk(rig,'box','#2a1a12',2,1.6,8,36,64,0,false);
-   limb(rig,8,66,-30,dk,8,22,U.arms,-.15);limb(rig,8,66,30,dk,8,22,U.arms,-.15);limb(rig,0,22,-14,dk,9,11,U.legs);limb(rig,0,22,14,dk,9,11,U.legs);
-   if(!I){for(const [x,y,z] of[[-18,52,-12],[-22,40,10],[-10,64,14],[-26,30,-4]]){const w=this.mk(rig,'sphere',this.mat3('#8f6fb0'),5,5,5,x,y,z);U.weak.push(w)}}
-   else{for(const [x,y,z,sx,sy,sz] of[[12,58,0,20,22,30],[-10,48,0,22,26,32],[4,70,-26,12,8,14],[4,70,26,12,8,14],[24,78,0,13,6,13]]){const a=M(rig,'box','#7d858c',sx,sy,sz,x,y,z);U.armor.push(a)}for(const z of[-26,26])for(let k=0;k<2;k++){const c=M(rig,'cone','#a9b1b8',3,9,3,k*8,80,z);U.armor.push(c)}
-    const core=this.mk(rig,'sphere',this.basic('#ff7a3a'),8,8,8,20,56,0,false);U.weak.push(core)}}
-  else if(kind==='queen'){const c='#4a3d63',d='#2e2440';M(rig,'sphere',c,26,20,30,-22,28,0);M(rig,'sphere',c,18,16,16,8,32,0);M(rig,'sphere','#5d4c7a',10,10,10,24,42,0);
-   const ey=this.basic('#d6ff6a');for(const z of[-3.5,3.5])this.mk(rig,'sphere',ey,1.6,1.6,1.6,33,44,z,false);for(let k=0;k<5;k++){const a=k/5*TAU;M(rig,'cone','#ffcf6b',1.8,6,1.8,24+Math.cos(a)*6,53,Math.sin(a)*6)}
-   for(const z of[-1,1])for(let k=0;k<3;k++)limb(rig,10-k*10,32,z*12,d,3,22,U.legs,0).rotation.x=z*-.9;
-   for(const [x,y,z] of[[-30,40,0],[-18,40,-14],[-18,40,14]]){const w=this.mk(rig,'sphere',this.mat3('#b04fd0'),5,5,5,x,y,z);U.weak.push(w)}}
-  else{/* mist: the ash-fog source */const robe=M(rig,'cone','#2e2a36',26,52,26,0,40,0);robe.rotation.z=Math.PI;M(rig,'sphere','#1e1a24',14,14,14,0,74,0);
-   const ey=this.basic('#ff5a3d');for(const z of[-4,4])this.mk(rig,'sphere',ey,2,2.4,2,12,75,z,false);this.mk(rig,'box','#3a3046',10,12,10,10,50,0);U.weak.push(this.mk(rig,'sphere',this.basic('#b58cff'),5,5,5,14,50,0,false));
-   limb(rig,0,62,-22,'#2e2a36',5,20,U.arms,.3);limb(rig,0,62,22,'#2e2a36',5,20,U.arms,.3);
+  const fist=(x,y,z,col)=>{const p=new T.Group();p.position.set(x,y,z);rig.add(p);M(p,'sphere',col,5,5,5,0,-6,0);M(p,'sphere',col,4,4,4,0,-13,0);const f=M(p,'box',col,15,14,15,0,-24,0);f.rotation.y=.4;this.mk(p,'box',B('#ff7a3a'),1.2,10,1.2,7.6,-24,0,false);U.arms.push(p);return p};
+  if(kind==='giant'){/* 잿더미 거인: 머리 없는 바위 산, 외눈 불씨 */const sk='#4a4652',dk='#34303c',cr=B('#ff7a3a');
+   M(rig,'sphere',sk,30,24,28,0,30,0);const up=M(rig,'box',sk,30,26,36,-2,56,0);up.rotation.set(.1,.2,.06);const tp=M(rig,'box',dk,18,12,22,-4,74,2);tp.rotation.set(-.2,.5,.1);
+   for(const z of[-1,1]){const s2=M(rig,'box',dk,16,14,16,2,64,z*26);s2.rotation.set(z*.3,.4,0)}
+   this.mk(rig,'sphere',B('#ffb04a'),4,6,9,16.5,58,0,false);this.mk(rig,'sphere',B('#fff0b0'),2,3,4,18,58,0,false);this.mk(rig,'box',dk,4,4,22,15,65,0,false);
+   for(const [x,y,z,rz] of[[14,40,-14,.3],[12,30,16,-.4],[16,50,10,.6],[13,24,-6,-.2]]){const c=this.mk(rig,'box',cr,1.2,12,1.2,x,y,z,false);c.rotation.z=rz}
+   fist(4,66,-42,dk);fist(4,66,42,dk);limb(rig,0,20,-14,dk,10,10,U.legs);limb(rig,0,20,14,dk,10,10,U.legs);
+   for(const [x,y,z] of[[-18,52,-14],[-22,40,12],[-10,70,16],[-26,30,-4]]){const w=this.mk(rig,'box',this.mat3('#8f6fb0'),5,5,5,x,y,z);w.rotation.set(.6,.8,0);U.weak.push(w)}}
+  else if(kind==='iron'){/* 고철 등딱지: 고철판을 뒤집어쓴 게 모양 망령 */const sk='#59565a',dk='#3c3a40';
+   M(rig,'sphere',sk,32,18,30,0,28,0);M(rig,'box',dk,16,16,26,26,30,0);for(const z of[-5,5])this.mk(rig,'sphere',B('#ff5a3d'),2.2,2.2,2.2,34.4,34,z,false);this.mk(rig,'box',B('#ff7a3a'),1,2,14,34.4,26,0,false);
+   for(const z of[-1,1])for(let k=0;k<3;k++){const l=limb(rig,10-k*12,24,z*24,dk,4,18,U.legs,0);l.rotation.x=z*-.8}
+   for(const z of[-1,1]){const p=new T.Group();p.position.set(26,30,z*22);rig.add(p);M(p,'caps',dk,5,7,5,8,0,0).rotation.z=Math.PI/2;const c1=M(p,'box','#7d858c',12,4,8,20,3,0);c1.rotation.z=.3;const c2=M(p,'box','#7d858c',12,4,8,20,-3,0);c2.rotation.z=-.3;U.arms.push(p)}
+   for(const [x,y,z,sx,sy,sz,ry] of[[8,44,0,26,8,40,.1],[-14,40,0,22,10,36,-.1],[-2,50,-14,14,6,14,.6],[-2,50,14,14,6,14,-.6],[-22,34,0,12,14,28,0]]){const a=M(rig,'box','#7d858c',sx,sy,sz,x,y,z);a.rotation.y=ry;U.armor.push(a)}
+   for(const [x,z] of[[4,-12],[-8,10],[-16,-6],[12,8]]){const c=M(rig,'cone','#a9b1b8',2.6,7,2.6,x,56,z);U.armor.push(c)}
+   const core=this.mk(rig,'sphere',B('#ff7a3a'),8,8,8,6,40,0,false);U.weak.push(core)}
+  else if(kind==='queen'){/* 늪의 여왕: 덩굴 다리로 걷는 독꽃 */const c='#4a3d63',d='#2e2440',pt='#6b4f8a';
+   M(rig,'sphere',c,24,20,24,0,30,0);for(let k=0;k<6;k++){const a=k/6*TAU;const p=M(rig,'caps',pt,7,12,3,Math.cos(a)*16,48,Math.sin(a)*16);p.rotation.set(Math.sin(a)*.7,0,-Math.cos(a)*.7)}
+   M(rig,'sphere',d,14,6,14,0,47,0);this.mk(rig,'sphere',B('#d6ff6a'),8,6,8,0,50,0,false);for(let k=0;k<5;k++){const a=k/5*TAU;this.mk(rig,'sphere',B('#efffb0'),1.8,1.8,1.8,Math.cos(a)*5,56+k%2*2,Math.sin(a)*5,false)}
+   for(const z of[-4,4])this.mk(rig,'sphere',B('#d6ff6a'),2,2.6,2,23,34,z,false);
+   for(const z of[-1,1])for(let k=0;k<3;k++)limb(rig,12-k*12,24,z*16,d,3,24,U.legs,0).rotation.x=z*-.9;
+   for(const [x,y,z] of[[-24,34,0],[-14,38,-18],[-14,38,18]]){const w=this.mk(rig,'sphere',this.mat3('#b04fd0'),5,5,5,x,y,z);U.weak.push(w)}}
+  else{/* 재안개의 근원: 재에 삼켜진 거대한 옛 등불 */const fr='#2e2a36',dk='#1e1a24';
+   M(rig,'cyl',fr,22,6,22,0,12,0);for(let k=0;k<6;k++){const a=k/6*TAU;M(rig,'cyl',fr,2,46,2,Math.cos(a)*20,38,Math.sin(a)*20)}const hr=M(rig,'torus',fr,22,22,5,0,62,0);hr.rotation.x=Math.PI/2;for(let k=0;k<4;k++){const a=k/4*TAU+.4,ar=M(rig,'box',fr,2.4,2.4,24,Math.cos(a)*10,70,Math.sin(a)*10);ar.rotation.set(0,-a,.5)}M(rig,'sphere',dk,9,6,9,0,74,0);const rg=M(rig,'torus',fr,5,5,4,0,82,0);rg.rotation.x=0;this.mk(rig,'sphere',B('#b58cff'),3,3,3,0,78,0,false);
+   for(const z of[-6,6])this.mk(rig,'sphere',B('#ff5a3d'),2.2,2.8,2.2,24,64,z,false);this.mk(rig,'sphere',B('#8a5fd0',.55),15,18,15,0,38,0,false);
+   U.weak.push(this.mk(rig,'sphere',B('#b58cff'),5,5,5,0,38,0,false));
+   limb(rig,0,60,-26,'#3a3046',3,22,U.arms,.3);limb(rig,0,60,26,'#3a3046',3,22,U.arms,.3);
    U.puffs=[...Array(6)].map((_,k)=>this.mk(rig,'sphere',this.basic('#8a8496',.22),12,10,12,0,30,0,false))}
   const tele=new T.Mesh(this.geo.box,this.basic('#ff3a3a',.35));tele.visible=false;g.add(tele);U.tele=tele;const tr=new T.Mesh(this.geo.ring,this.basic('#ff5a3a',.8));tr.rotation.x=Math.PI/2;tr.visible=false;g.add(tr);U.tring=tr;
   this.mat.blob=this.mat.blob||new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.32,depthWrite:false});const sh=new T.Mesh(this.geo.disc,this.mat.blob);sh.scale.set(40,1,34);sh.position.y=.2;g.add(sh);
@@ -1773,7 +1790,7 @@ const R3={ok:false,renderer:null,scene:null,camera:null,world:null,mat:{},geo:{}
  drawBoss(e,now){const kind=G.open?(G.act===3?'queen':G.act===2?'iron':'mist'):['giant','iron','queen'][G.ch]||'giant';let m=this.bossM[kind];if(!m)m=this.bossM[kind]=this.bossModel(kind);now[kind]=1;m.visible=true;this.place(m,e.x,e.y,e.face||0);
   const U=m.userData,t=G.t,sp=U.px===undefined?0:Math.hypot(e.x-U.px,e.y-U.py);U.px=e.x;U.py=e.y;U.wt=(U.wt||0)+sp*.05;const sw=Math.sin(U.wt);
   const BS=kind==='queen'?1.55:1.7,fl=e.flash>0&&(G.t*20|0)%3===0,sq=e.flash>0?1.06:1;m.scale.set(BS*sq,BS*(e.flash>0?.95:1),BS*sq);U.rig.position.y=kind==='mist'?18+Math.sin(t*2)*5:Math.abs(sw)*2;U.rig.scale.y=1+Math.sin(t*2.4)*.02;
-  U.arms.forEach((a,k)=>a.rotation.z=(kind==='mist'?.3:-.15)+(k?1:-1)*sw*.35+(e.lunge>0?-.9:0));U.legs.forEach((l,k)=>{if(kind==='queen')l.rotation.z=Math.sin(t*8+k*1.7)*.25*(sp>0?1:.2);else l.rotation.z=(k?1:-1)*sw*.5});
+  U.arms.forEach((a,k)=>{if(kind==='iron'){a.rotation.y=(k?-1:1)*(.15+.2*Math.sin(t*6+k))+(e.lunge>0?(k?.5:-.5):0);return}a.rotation.z=(kind==='mist'?.3:-.15)+(k?1:-1)*sw*.35+(e.lunge>0?-.9:0);if(kind==='giant')a.position.y=66+Math.sin(t*2+k*2)*3});U.legs.forEach((l,k)=>{if(kind==='queen')l.rotation.z=Math.sin(t*8+k*1.7)*.25*(sp>0?1:.2);else l.rotation.z=(k?1:-1)*sw*.5});
   U.flash.forEach((x,k)=>x.material=fl?this.mat3('#ffe9dc'):U.om[k]);
   const wk=e.weak>0;U.weak.forEach(w=>{w.scale.setScalar((kind==='iron'?8:5)*(wk?1.35+.2*Math.sin(t*12):1));if(!w.material.isMeshBasicMaterial)w.material=this.mat3(wk?'#ffe27a':kind==='queen'?'#b04fd0':'#8f6fb0');else w.visible=kind!=='iron'||wk});
   U.armor.forEach(a=>a.visible=!wk);if(U.puffs)U.puffs.forEach((p,k)=>{const a=t*.8+k*1.05;p.position.set(Math.cos(a)*34,22+Math.sin(t*2+k)*8,Math.sin(a)*34)});
